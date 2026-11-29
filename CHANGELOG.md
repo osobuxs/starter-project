@@ -10,6 +10,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 3. Commit, then tag `vMAJOR.MINOR.PATCH` on `main` and push the tag.
 4. Build the APK with `frontend/build_apk.bat` (Flutter pinned in `frontend/.fvmrc`).
 
+## [1.5.1] - 2026-11-29
+
+### Fixed
+
+- Noticias: opening the section no longer stays on "Cargando noticias..." forever. The initial state starts as loading, so the page never requested the first page (bug present since 1.1.0).
+
 ## [1.5.0] - 2026-11-29
 
 ### Added
