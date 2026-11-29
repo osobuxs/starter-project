@@ -23,7 +23,7 @@ Las capturas funcionales de la app usadas como evidencia están en:
 
 ## Flutter SDK version (pinned)
 
-This project is pinned to **Flutter 3.32.8** through [`.fvmrc`](./.fvmrc) ([FVM](https://fvm.app/)):
+This project is pinned to **Flutter 3.50.1** through [`.fvmrc`](./.fvmrc) ([FVM](https://fvm.app/)):
 
 ```bash
 fvm install        # reads .fvmrc
@@ -31,12 +31,12 @@ fvm flutter pub get
 fvm flutter test
 ```
 
-Why: the current `pubspec.lock` only resolves on that SDK. `floor_generator ^1.5` (used by the `daily_news` feature) requires `analyzer ^6`, which conflicts with the test stack pulled by `bloc_test ^10` on newer Flutter SDKs. The real fix is migrating `daily_news` off Floor; until then, use the pinned SDK.
+Why: everyone (and the APK build) uses the same SDK, so `pubspec.lock` always resolves the same way.
 
 ### Generate files for routing, di etc.:
-`flutter pub run build_runner build --delete-conflicting-outputs`
+`fvm flutter pub run build_runner build --delete-conflicting-outputs`
 ### Generate the icons:
-`flutter pub run flutter_launcher_icons`
+`fvm flutter pub run flutter_launcher_icons`
 ### Install the Project Dependencies (in pubsec.yaml)
 `flutter pub get`
 
@@ -66,8 +66,8 @@ dart run tool/build_apk.dart
 
 Qué hace este comando:
 
-1. Ejecuta `flutter pub get`
-2. Ejecuta `flutter build apk --release`
+1. Ejecuta `fvm flutter pub get`
+2. Ejecuta `fvm flutter build apk --release`
 3. Copia el APK generado a `frontend/apk/`
 
 Artefactos de salida:
@@ -77,7 +77,7 @@ Artefactos de salida:
 
 La versión se lee automáticamente desde `pubspec.yaml` (`version:`).
 
-> Si ejecutás `flutter build apk --release` manualmente, Flutter deja el APK en `build/app/outputs/flutter-apk/`. El script `build_apk.bat` / `tool/build_apk.dart` además lo copia a `frontend/apk/`.
+> Si ejecutás `fvm flutter build apk --release` manualmente, Flutter deja el APK en `build/app/outputs/flutter-apk/`. El script `build_apk.bat` / `tool/build_apk.dart` además lo copia a `frontend/apk/`.
 
 ### How can I best understand this project?
 In order to best understand this project and its underlying intricacies, we recommend that you watch this tutorial: [Flutter Clean Architecture Tutorial](https://www.youtube.com/watch?v=7V_P6dovixg).

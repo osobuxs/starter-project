@@ -20,15 +20,15 @@ if "%APP_VERSION%"=="" (
 
 set "SAFE_VERSION=%APP_VERSION:+=_%"
 
-echo [1/3] flutter pub get
-call flutter pub get
+echo [1/3] fvm flutter pub get
+call fvm flutter pub get
 if errorlevel 1 (
   echo [ERROR] flutter pub get fallo.
   exit /b 1
 )
 
-echo [2/3] flutter build apk --release
-call flutter build apk --release
+echo [2/3] fvm flutter build apk --release
+call fvm flutter build apk --release
 if errorlevel 1 (
   echo [ERROR] flutter build apk fallo.
   exit /b 1

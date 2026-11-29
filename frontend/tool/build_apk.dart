@@ -19,10 +19,15 @@ Future<void> main() async {
     return;
   }
 
-  final flutterCmd = Platform.isWindows ? 'flutter.bat' : 'flutter';
+  // Uses the SDK pinned in .fvmrc.
+  const fvmCmd = 'fvm';
 
   stdout.writeln('🔧 Resolviendo dependencias...');
-  final pubGet = await Process.start(flutterCmd, ['pub', 'get']);
+  final pubGet = await Process.start(fvmCmd, [
+    'flutter',
+    'pub',
+    'get',
+  ], runInShell: true);
   await stdout.addStream(pubGet.stdout);
   await stderr.addStream(pubGet.stderr);
   final pubGetCode = await pubGet.exitCode;
@@ -33,7 +38,12 @@ Future<void> main() async {
   }
 
   stdout.writeln('📦 Construyendo APK release...');
-  final build = await Process.start(flutterCmd, ['build', 'apk', '--release']);
+  final build = await Process.start(fvmCmd, [
+    'flutter',
+    'build',
+    'apk',
+    '--release',
+  ], runInShell: true);
   await stdout.addStream(build.stdout);
   await stderr.addStream(build.stderr);
   final buildCode = await build.exitCode;

@@ -20,10 +20,9 @@ Shared across modules: realtime boards, instant hand commits saved in the backgr
 ## Tech stack
 
 **Frontend**
-- [Flutter](https://flutter.dev) 3.32.8, pinned with [fvm](https://fvm.app) (`frontend/.fvmrc`)
+- [Flutter](https://flutter.dev) 3.50.1, pinned with [fvm](https://fvm.app) (`frontend/.fvmrc`)
 - State management: [flutter_bloc](https://bloclibrary.dev) (BLoC and Cubit), `bloc_concurrency`
 - Dependency injection: `get_it`
-- Local persistence: `floor` (SQLite)
 - Media and audio: `cached_network_image`, `image_picker`, `flutter_tts`, `audioplayers`
 - Testing: `flutter_test`, `bloc_test`, `mockito`, `fake_cloud_firestore`
 
