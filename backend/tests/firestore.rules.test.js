@@ -6,7 +6,7 @@ const {
   assertFails,
   assertSucceeds,
 } = require('@firebase/rules-unit-testing');
-const { doc, getDoc, setDoc, updateDoc, deleteDoc } = require('firebase/firestore');
+const { doc, getDoc, setDoc, updateDoc, deleteDoc, Timestamp } = require('firebase/firestore');
 
 const PROJECT_ID = 'demo-symmetry-news';
 const FIRESTORE_HOST = process.env.FIRESTORE_EMULATOR_HOST;
@@ -244,4 +244,132 @@ describe('firestore.rules', () => {
     );
   });
 
+});
+
+
+describe('finanzas rules', () => {
+  const now = () => Timestamp.now();
+
+  function expense(overrides = {}) {
+    return {
+      type: 'expense',
+      amountCents: 123456,
+      categoryId: 'cat-1',
+      description: 'Alquiler',
+      occurredAt: now(),
+      createdAt: now(),
+      updatedAt: now(),
+      paymentMethod: 'transfer',
+      walletId: 'wallet-1',
+      recipient: null,
+      receiptPath: null,
+      ...overrides,
+    };
+  }
+
+  function income(overrides = {}) {
+    return {
+      type: 'income',
+      amountCents: 5000000,
+      categoryId: 'cat-2',
+      description: 'Sueldo',
+      occurredAt: now(),
+      createdAt: now(),
+      updatedAt: now(),
+      ...overrides,
+    };
+  }
+
+  const movementPath = 'users/user-1/finance_movements/m-1';
+
+  test('owner can create, read and delete own movements', async () => {
+    const db = testEnv.authenticatedContext('user-1').firestore();
+    await assertSucceeds(setDoc(doc(db, movementPath), expense()));
+    await assertSucceeds(getDoc(doc(db, movementPath)));
+    await assertSucceeds(setDoc(doc(db, 'users/user-1/finance_movements/i-1'), income()));
+    await assertSucceeds(deleteDoc(doc(db, movementPath)));
+  });
+
+  test('other users and anonymous visitors cannot read or write', async () => {
+    await seedDoc(movementPath, expense());
+    const attacker = testEnv.authenticatedContext('attacker').firestore();
+    const anon = testEnv.unauthenticatedContext().firestore();
+    await assertFails(getDoc(doc(attacker, movementPath)));
+    await assertFails(setDoc(doc(attacker, 'users/user-1/finance_movements/m-2'), expense()));
+    await assertFails(deleteDoc(doc(attacker, movementPath)));
+    await assertFails(getDoc(doc(anon, movementPath)));
+  });
+
+  test('rejects invalid amounts', async () => {
+    const db = testEnv.authenticatedContext('user-1').firestore();
+    await assertFails(setDoc(doc(db, movementPath), expense({ amountCents: 0 })));
+    await assertFails(setDoc(doc(db, movementPath), expense({ amountCents: -100 })));
+    await assertFails(setDoc(doc(db, movementPath), expense({ amountCents: 12.5 })));
+    await assertFails(setDoc(doc(db, movementPath), expense({ amountCents: 100000000000 })));
+  });
+
+  test('rejects future dates and out of range texts', async () => {
+    const db = testEnv.authenticatedContext('user-1').firestore();
+    const future = Timestamp.fromMillis(Date.now() + 2 * 24 * 60 * 60 * 1000);
+    await assertFails(setDoc(doc(db, movementPath), expense({ occurredAt: future })));
+    await assertFails(setDoc(doc(db, movementPath), expense({ description: '' })));
+    await assertFails(setDoc(doc(db, movementPath), expense({ description: 'a'.repeat(121) })));
+    await assertFails(setDoc(doc(db, movementPath), expense({ recipient: 'a'.repeat(61) })));
+  });
+
+  test('transfers need a wallet and cash expenses cannot have one', async () => {
+    const db = testEnv.authenticatedContext('user-1').firestore();
+    await assertFails(setDoc(doc(db, movementPath), expense({ walletId: null })));
+    await assertFails(setDoc(doc(db, movementPath), expense({ paymentMethod: 'cash' })));
+    await assertSucceeds(
+      setDoc(doc(db, movementPath), expense({ paymentMethod: 'cash', walletId: null })),
+    );
+    await assertFails(setDoc(doc(db, movementPath), expense({ paymentMethod: 'card' })));
+  });
+
+  test('incomes cannot carry expense fields and extra fields are rejected', async () => {
+    const db = testEnv.authenticatedContext('user-1').firestore();
+    await assertFails(
+      setDoc(doc(db, 'users/user-1/finance_movements/i-1'), income({ paymentMethod: 'cash' })),
+    );
+    await assertFails(setDoc(doc(db, movementPath), expense({ hacked: true })));
+  });
+
+  test('owner can attach a receipt path with a partial update', async () => {
+    await seedDoc(movementPath, expense());
+    const db = testEnv.authenticatedContext('user-1').firestore();
+    await assertSucceeds(
+      updateDoc(doc(db, movementPath), {
+        receiptPath: 'users/user-1/finance_receipts/m-1.jpg',
+        updatedAt: now(),
+      }),
+    );
+  });
+
+  test('categories and wallets validate their names and are private', async () => {
+    const db = testEnv.authenticatedContext('user-1').firestore();
+    const attacker = testEnv.authenticatedContext('attacker').firestore();
+    const category = {
+      name: 'Kiosco',
+      nameKey: 'kiosco',
+      type: 'expense',
+      colorValue: 4280391411,
+      createdAt: now(),
+    };
+    await assertSucceeds(setDoc(doc(db, 'users/user-1/finance_categories/c-1'), category));
+    await assertFails(
+      setDoc(doc(db, 'users/user-1/finance_categories/c-2'), { ...category, name: 'a'.repeat(41) }),
+    );
+    await assertFails(
+      setDoc(doc(db, 'users/user-1/finance_categories/c-3'), { ...category, type: 'other' }),
+    );
+    await assertFails(getDoc(doc(attacker, 'users/user-1/finance_categories/c-1')));
+
+    const wallet = { name: 'Mercado Pago', nameKey: 'mercado pago', createdAt: now() };
+    await assertSucceeds(setDoc(doc(db, 'users/user-1/finance_wallets/w-1'), wallet));
+    await assertFails(
+      setDoc(doc(db, 'users/user-1/finance_wallets/w-2'), { ...wallet, name: 'a'.repeat(31) }),
+    );
+    await assertFails(setDoc(doc(attacker, 'users/user-1/finance_wallets/w-3'), wallet));
+  });
 });

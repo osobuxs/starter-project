@@ -110,4 +110,38 @@ describe('storage.rules', () => {
     );
     await assertSucceeds(profileRef.delete());
   });
+
+  test('owner can upload, read and delete own finance receipts', async () => {
+    const storage = storageFor(testEnv.authenticatedContext('user-1'));
+    const receiptRef = storage.ref('users/user-1/finance_receipts/m-1.jpg');
+
+    await assertSucceeds(
+      receiptRef.putString('fake-image-bytes', 'raw', { contentType: 'image/jpeg' }),
+    );
+    await assertSucceeds(receiptRef.getDownloadURL());
+    await assertSucceeds(receiptRef.delete());
+  });
+
+  test('finance receipts are private and only accept JPEG or PNG', async () => {
+    const owner = storageFor(testEnv.authenticatedContext('user-1'));
+    const attacker = storageFor(testEnv.authenticatedContext('attacker'));
+
+    await assertFails(
+      attacker
+        .ref('users/user-1/finance_receipts/m-1.jpg')
+        .putString('fake-image-bytes', 'raw', { contentType: 'image/jpeg' }),
+    );
+    await assertFails(
+      owner
+        .ref('users/user-1/finance_receipts/m-1.gif')
+        .putString('fake-image-bytes', 'raw', { contentType: 'image/gif' }),
+    );
+
+    await assertSucceeds(
+      owner
+        .ref('users/user-1/finance_receipts/m-2.png')
+        .putString('fake-image-bytes', 'raw', { contentType: 'image/png' }),
+    );
+    await assertFails(attacker.ref('users/user-1/finance_receipts/m-2.png').getDownloadURL());
+  });
 });

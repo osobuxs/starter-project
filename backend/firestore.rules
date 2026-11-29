@@ -110,6 +110,60 @@ service cloud.firestore {
       return isPublishedAndActive(targetArticle(articleId));
     }
 
+    // ---- Finanzas: private per-user finances (see docs/PRD_FINANZAS.md) ----
+    function isValidFinanceName(name, maxSize) {
+      return name is string && name.size() >= 1 && name.size() <= maxSize;
+    }
+
+    function isValidFinanceCategory() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['name', 'nameKey', 'type', 'colorValue', 'createdAt'])
+        && isValidFinanceName(d.name, 40)
+        && d.nameKey is string
+        && d.type in ['income', 'expense']
+        && d.colorValue is int
+        && d.createdAt is timestamp;
+    }
+
+    function isValidFinanceWallet() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['name', 'nameKey', 'createdAt'])
+        && isValidFinanceName(d.name, 30)
+        && d.nameKey is string
+        && d.createdAt is timestamp;
+    }
+
+    function isValidFinanceExpenseFields(d) {
+      return d.paymentMethod in ['cash', 'transfer']
+        && (d.paymentMethod == 'transfer'
+          ? (d.walletId is string && d.walletId.size() > 0)
+          : d.walletId == null)
+        && (d.recipient == null || (d.recipient is string && d.recipient.size() <= 60))
+        && (d.receiptPath == null || (d.receiptPath is string && d.receiptPath.size() <= 200));
+    }
+
+    function isValidFinanceMovement() {
+      let d = request.resource.data;
+      let base = ['type', 'amountCents', 'categoryId', 'description',
+        'occurredAt', 'createdAt', 'updatedAt'];
+      return d.type in ['income', 'expense']
+        && d.amountCents is int
+        && d.amountCents >= 1
+        && d.amountCents <= 99999999999
+        && d.categoryId is string
+        && d.categoryId.size() > 0
+        && isValidFinanceName(d.description, 120)
+        && d.occurredAt is timestamp
+        && d.occurredAt >= timestamp.date(2000, 1, 1)
+        && d.occurredAt <= request.time + duration.value(10, 'm')
+        && d.createdAt is timestamp
+        && d.updatedAt is timestamp
+        && (d.type == 'income'
+          ? d.keys().hasOnly(base)
+          : (d.keys().hasOnly(base.concat(['paymentMethod', 'walletId', 'recipient', 'receiptPath']))
+            && isValidFinanceExpenseFields(d)));
+    }
+
     function isValidFavoriteWrite(articleId) {
       return request.resource.data.keys().hasOnly([
           'articleId',
@@ -190,6 +244,21 @@ service cloud.firestore {
         allow create, update: if isOwner(userId)
           && favoriteTargetsActivePublishedArticle(articleId)
           && isValidFavoriteWrite(articleId);
+      }
+
+      match /finance_categories/{categoryId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isValidFinanceCategory();
+      }
+
+      match /finance_wallets/{walletId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isValidFinanceWallet();
+      }
+
+      match /finance_movements/{movementId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isValidFinanceMovement();
       }
     }
 
