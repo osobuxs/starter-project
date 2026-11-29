@@ -1,2 +1,5 @@
 brief.pdf
 *:Zone.Identifier
+
+# Test coverage reports
+frontend/coverage/
