@@ -10,6 +10,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 3. Commit, then tag `vMAJOR.MINOR.PATCH` on `main` and push the tag.
 4. Build the APK with `frontend/build_apk.bat` (Flutter pinned in `frontend/.fvmrc`).
 
+## [1.4.0] - 2026-11-29
+
+### Changed
+
+- Flutter SDK upgraded from 3.32.8 to 3.50.1 (Dart 3.14), still pinned with fvm (`frontend/.fvmrc`).
+- Android build upgraded to Android Gradle Plugin 9.3.1, Gradle 9.5.0, Kotlin 2.4.20 and Java 17.
+- Dependencies refreshed to the latest versions compatible with the current constraints.
+- `build_apk.bat` and `tool/build_apk.dart` now build with `fvm flutter`.
+
+### Removed
+
+- The unused Floor (SQLite) database inherited from the starter. Favorites were already stored in Firestore, so no feature is lost.
+
 ## [1.3.0] - 2026-11-29
 
 ### Added
