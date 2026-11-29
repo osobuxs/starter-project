@@ -10,6 +10,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 3. Commit, then tag `vMAJOR.MINOR.PATCH` on `main` and push the tag.
 4. Build the APK with `frontend/build_apk.bat` (Flutter pinned in `frontend/.fvmrc`).
 
+## [1.5.0] - 2026-11-29
+
+### Added
+
+- Finanzas: new module, only for signed-in users; each user sees only their own data.
+- Finanzas: Ingresos and Egresos tabs with a period filter (month, week, day range or all time), total of the filter and a `+` button.
+- Finanzas: movement form with an amount mask (thousands added automatically, always two decimals, stored as integer cents), category, description and "use current date and time" (or pick date and time; no future dates).
+- Finanzas: expenses also have payment method (cash or transfer), wallet for transfers, optional recipient and optional receipt photo (camera or gallery).
+- Finanzas: gear screen to create, edit and delete income categories, expense categories (name and color) and wallets.
+- Finanzas: movement detail with edit and delete.
+- Finanzas: Resumen tab, defaulting to the current month, with incomes, expenses and balance, comparison against the previous or any chosen period, pie/bar chart per category, per-category table, spend by payment method and wallet, and Excel export of the current view.
+- Finanzas: instant saving that keeps working offline and syncs in the background.
+
+### Security
+
+- Firestore rules: `users/{uid}/finance_*` is readable and writable only by its owner, with schema validation. Requires `firebase deploy --only firestore:rules`.
+- Storage rules: `users/{uid}/finance_receipts` is private to its owner, JPEG/PNG up to 5 MB. Requires `firebase deploy --only storage`.
+
 ## [1.4.0] - 2026-11-29
 
 ### Changed
