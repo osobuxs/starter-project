@@ -56,8 +56,9 @@ class FinanceExcelExporter {
     final row = sheet.maxRows - 1;
     for (var col = 0; col < titles.length; col++) {
       sheet
-          .cell(CellIndex.indexByColumnRow(columnIndex: col, rowIndex: row))
-          .cellStyle = _headerStyle;
+              .cell(CellIndex.indexByColumnRow(columnIndex: col, rowIndex: row))
+              .cellStyle =
+          _headerStyle;
     }
   }
 
@@ -65,8 +66,9 @@ class FinanceExcelExporter {
     final row = sheet.maxRows - 1;
     for (final col in columns) {
       sheet
-          .cell(CellIndex.indexByColumnRow(columnIndex: col, rowIndex: row))
-          .cellStyle = _moneyStyle;
+              .cell(CellIndex.indexByColumnRow(columnIndex: col, rowIndex: row))
+              .cellStyle =
+          _moneyStyle;
     }
   }
 
@@ -101,7 +103,9 @@ class FinanceExcelExporter {
         _text(m.description),
         _money(m.amountCents),
         _text(!m.isExpense ? '' : (isTransfer ? 'Transferencia' : 'Efectivo')),
-        _text(isTransfer ? (walletNames[m.walletId] ?? deletedWalletLabel) : ''),
+        _text(
+          isTransfer ? (walletNames[m.walletId] ?? deletedWalletLabel) : '',
+        ),
         _text(m.recipient ?? ''),
         _text(m.receiptPath == null ? 'No' : 'Sí'),
       ]);

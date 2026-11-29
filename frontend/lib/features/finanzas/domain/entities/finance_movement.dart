@@ -77,17 +77,17 @@ class FinanceMovement extends Equatable {
 
   @override
   List<Object?> get props => [
-        id,
-        type,
-        amountCents,
-        categoryId,
-        description,
-        occurredAt,
-        createdAt,
-        updatedAt,
-        paymentMethod,
-        walletId,
-        recipient,
-        receiptPath,
-      ];
+    id,
+    type,
+    amountCents,
+    categoryId,
+    description,
+    occurredAt,
+    createdAt,
+    updatedAt,
+    paymentMethod,
+    walletId,
+    recipient,
+    receiptPath,
+  ];
 }

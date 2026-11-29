@@ -35,17 +35,17 @@ class FinanceRepositoryImpl implements FinanceRepository {
     T Function(String id, Map<String, dynamic> json) map,
   ) {
     return query.snapshots().transform(
-          StreamTransformer.fromHandlers(
-            handleData: (snapshot, sink) => sink.add(
-              DataSuccess(
-                snapshot.docs.map((doc) => map(doc.id, doc.data())).toList(),
-              ),
-            ),
-            handleError: (error, _, sink) => sink.add(
-              DataFailed(error is Exception ? error : Exception('$error')),
-            ),
+      StreamTransformer.fromHandlers(
+        handleData: (snapshot, sink) => sink.add(
+          DataSuccess(
+            snapshot.docs.map((doc) => map(doc.id, doc.data())).toList(),
           ),
-        );
+        ),
+        handleError: (error, _, sink) => sink.add(
+          DataFailed(error is Exception ? error : Exception('$error')),
+        ),
+      ),
+    );
   }
 
   Future<DataState<void>> _write(Future<void> Function() action) async {
@@ -66,16 +66,15 @@ class FinanceRepositoryImpl implements FinanceRepository {
 
   @override
   Stream<DataState<List<FinanceWallet>>> watchWallets(String uid) => _watch(
-        _wallets(uid).orderBy('nameKey'),
-        FinanceWalletModel.fromFirestore,
-      );
+    _wallets(uid).orderBy('nameKey'),
+    FinanceWalletModel.fromFirestore,
+  );
 
   @override
-  Stream<DataState<List<FinanceMovement>>> watchMovements(String uid) =>
-      _watch(
-        _movements(uid).orderBy('occurredAt', descending: true),
-        FinanceMovementModel.fromFirestore,
-      );
+  Stream<DataState<List<FinanceMovement>>> watchMovements(String uid) => _watch(
+    _movements(uid).orderBy('occurredAt', descending: true),
+    FinanceMovementModel.fromFirestore,
+  );
 
   @override
   String newCategoryId(String uid) => _categories(uid).doc().id;
@@ -89,9 +88,9 @@ class FinanceRepositoryImpl implements FinanceRepository {
   @override
   Future<DataState<void>> saveCategory(String uid, FinanceCategory category) =>
       _write(
-        () => _categories(uid)
-            .doc(category.id)
-            .set(FinanceCategoryModel.toJson(category)),
+        () => _categories(
+          uid,
+        ).doc(category.id).set(FinanceCategoryModel.toJson(category)),
       );
 
   @override
@@ -101,7 +100,8 @@ class FinanceRepositoryImpl implements FinanceRepository {
   @override
   Future<DataState<void>> saveWallet(String uid, FinanceWallet wallet) =>
       _write(
-        () => _wallets(uid).doc(wallet.id).set(FinanceWalletModel.toJson(wallet)),
+        () =>
+            _wallets(uid).doc(wallet.id).set(FinanceWalletModel.toJson(wallet)),
       );
 
   @override
@@ -111,9 +111,9 @@ class FinanceRepositoryImpl implements FinanceRepository {
   @override
   Future<DataState<void>> saveMovement(String uid, FinanceMovement movement) =>
       _write(
-        () => _movements(uid)
-            .doc(movement.id)
-            .set(FinanceMovementModel.toJson(movement)),
+        () => _movements(
+          uid,
+        ).doc(movement.id).set(FinanceMovementModel.toJson(movement)),
       );
 
   @override
@@ -125,11 +125,10 @@ class FinanceRepositoryImpl implements FinanceRepository {
     String uid,
     String movementId,
     String? receiptPath,
-  ) =>
-      _write(
-        () => _movements(uid).doc(movementId).update({
-          'receiptPath': receiptPath,
-          'updatedAt': Timestamp.now(),
-        }),
-      );
+  ) => _write(
+    () => _movements(uid).doc(movementId).update({
+      'receiptPath': receiptPath,
+      'updatedAt': Timestamp.now(),
+    }),
+  );
 }

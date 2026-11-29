@@ -41,11 +41,13 @@ class FinanceMoney {
       return integerDigits.isEmpty ? '' : groupThousands(integerDigits);
     }
 
-    var decimals =
-        raw.substring(commaIndex + 1).replaceAll(RegExp(r'[^0-9]'), '');
+    var decimals = raw
+        .substring(commaIndex + 1)
+        .replaceAll(RegExp(r'[^0-9]'), '');
     if (decimals.length > 2) decimals = decimals.substring(0, 2);
-    final integerPart =
-        integerDigits.isEmpty ? '0' : groupThousands(integerDigits);
+    final integerPart = integerDigits.isEmpty
+        ? '0'
+        : groupThousands(integerDigits);
     return '$integerPart,$decimals';
   }
 

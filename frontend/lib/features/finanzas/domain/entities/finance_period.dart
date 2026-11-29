@@ -115,14 +115,12 @@ class WeekPeriod extends FinancePeriod {
   String get label => '${_shortDate(monday)} – ${_shortDate(sunday)}';
 
   @override
-  WeekPeriod get previous => WeekPeriod._(
-        DateTime(monday.year, monday.month, monday.day - 7),
-      );
+  WeekPeriod get previous =>
+      WeekPeriod._(DateTime(monday.year, monday.month, monday.day - 7));
 
   @override
-  WeekPeriod get next => WeekPeriod._(
-        DateTime(monday.year, monday.month, monday.day + 7),
-      );
+  WeekPeriod get next =>
+      WeekPeriod._(DateTime(monday.year, monday.month, monday.day + 7));
 
   @override
   List<Object?> get props => [monday];
@@ -143,10 +141,9 @@ class RangePeriod extends FinancePeriod {
   }
 
   /// Number of days in the range, both ends included.
-  int get dayCount => DateTime.utc(lastDay.year, lastDay.month, lastDay.day)
-          .difference(
-            DateTime.utc(firstDay.year, firstDay.month, firstDay.day),
-          )
+  int get dayCount =>
+      DateTime.utc(lastDay.year, lastDay.month, lastDay.day)
+          .difference(DateTime.utc(firstDay.year, firstDay.month, firstDay.day))
           .inDays +
       1;
 
@@ -165,15 +162,15 @@ class RangePeriod extends FinancePeriod {
   /// The [dayCount] days right before this range.
   @override
   RangePeriod get previous => RangePeriod(
-        DateTime(firstDay.year, firstDay.month, firstDay.day - dayCount),
-        DateTime(firstDay.year, firstDay.month, firstDay.day - 1),
-      );
+    DateTime(firstDay.year, firstDay.month, firstDay.day - dayCount),
+    DateTime(firstDay.year, firstDay.month, firstDay.day - 1),
+  );
 
   @override
   RangePeriod get next => RangePeriod(
-        DateTime(lastDay.year, lastDay.month, lastDay.day + 1),
-        DateTime(lastDay.year, lastDay.month, lastDay.day + dayCount),
-      );
+    DateTime(lastDay.year, lastDay.month, lastDay.day + 1),
+    DateTime(lastDay.year, lastDay.month, lastDay.day + dayCount),
+  );
 
   @override
   List<Object?> get props => [firstDay, lastDay];

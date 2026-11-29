@@ -56,8 +56,14 @@ class FinanceCategoryShare extends Equatable {
       comparedCents == null ? null : amountCents - comparedCents!;
 
   @override
-  List<Object?> get props =>
-      [categoryId, name, colorValue, amountCents, percent, comparedCents];
+  List<Object?> get props => [
+    categoryId,
+    name,
+    colorValue,
+    amountCents,
+    percent,
+    comparedCents,
+  ];
 }
 
 /// Spent amount with one wallet (null id = deleted wallet).
@@ -111,17 +117,17 @@ class FinanceSummary extends Equatable {
 
   @override
   List<Object?> get props => [
-        period,
-        comparedPeriod,
-        totals,
-        comparedTotals,
-        incomeByCategory,
-        expenseByCategory,
-        cashCents,
-        transferCents,
-        transferByWallet,
-        movements,
-      ];
+    period,
+    comparedPeriod,
+    totals,
+    comparedTotals,
+    incomeByCategory,
+    expenseByCategory,
+    cashCents,
+    transferCents,
+    transferByWallet,
+    movements,
+  ];
 }
 
 /// Pure calculations behind the lists and the Resumen tab.
@@ -134,11 +140,12 @@ class FinanceSummaryCalculator {
     required FinancePeriod period,
     FinanceMovementType? type,
   }) {
-    final result = movements
-        .where((m) => type == null || m.type == type)
-        .where((m) => period.contains(m.occurredAt))
-        .toList()
-      ..sort((a, b) => b.occurredAt.compareTo(a.occurredAt));
+    final result =
+        movements
+            .where((m) => type == null || m.type == type)
+            .where((m) => period.contains(m.occurredAt))
+            .toList()
+          ..sort((a, b) => b.occurredAt.compareTo(a.occurredAt));
     return result;
   }
 
@@ -174,8 +181,9 @@ class FinanceSummaryCalculator {
   }) {
     final all = movements.toList();
     final current = filter(all, period: period);
-    final compared =
-        comparedPeriod == null ? null : filter(all, period: comparedPeriod);
+    final compared = comparedPeriod == null
+        ? null
+        : filter(all, period: comparedPeriod);
 
     final categoriesById = {for (final c in categories) c.id: c};
     final walletsById = {for (final w in wallets) w.id: w};
@@ -194,16 +202,19 @@ class FinanceSummaryCalculator {
       }
     }
 
-    final walletShares = byWallet.entries
-        .map(
-          (e) => FinanceWalletShare(
-            walletId: e.key,
-            name: e.key == null ? deletedWalletLabel : walletsById[e.key]!.name,
-            amountCents: e.value,
-          ),
-        )
-        .toList()
-      ..sort((a, b) => b.amountCents.compareTo(a.amountCents));
+    final walletShares =
+        byWallet.entries
+            .map(
+              (e) => FinanceWalletShare(
+                walletId: e.key,
+                name: e.key == null
+                    ? deletedWalletLabel
+                    : walletsById[e.key]!.name,
+                amountCents: e.value,
+              ),
+            )
+            .toList()
+          ..sort((a, b) => b.amountCents.compareTo(a.amountCents));
 
     return FinanceSummary(
       period: period,
@@ -237,7 +248,9 @@ class FinanceSummaryCalculator {
     final amounts = <String?, int>{};
     for (final m in movements) {
       if (m.type != type) continue;
-      final key = categoriesById.containsKey(m.categoryId) ? m.categoryId : null;
+      final key = categoriesById.containsKey(m.categoryId)
+          ? m.categoryId
+          : null;
       amounts[key] = (amounts[key] ?? 0) + m.amountCents;
     }
     return amounts;
@@ -258,22 +271,24 @@ class FinanceSummaryCalculator {
     // Categories present in either period, so a category that dropped to 0
     // still shows its difference.
     final keys = {...amounts.keys, ...?comparedAmounts?.keys};
-    final shares = keys.map((key) {
-      final amount = amounts[key] ?? 0;
-      final category = key == null ? null : categoriesById[key];
-      return FinanceCategoryShare(
-        categoryId: key,
-        name: category?.name ?? uncategorizedLabel,
-        colorValue: category?.colorValue ?? uncategorizedColorValue,
-        amountCents: amount,
-        percent: total == 0 ? 0 : amount * 100 / total,
-        comparedCents: comparedAmounts == null ? null : (comparedAmounts[key] ?? 0),
-      );
-    }).toList()
-      ..sort((a, b) {
-        final byAmount = b.amountCents.compareTo(a.amountCents);
-        return byAmount != 0 ? byAmount : a.name.compareTo(b.name);
-      });
+    final shares =
+        keys.map((key) {
+          final amount = amounts[key] ?? 0;
+          final category = key == null ? null : categoriesById[key];
+          return FinanceCategoryShare(
+            categoryId: key,
+            name: category?.name ?? uncategorizedLabel,
+            colorValue: category?.colorValue ?? uncategorizedColorValue,
+            amountCents: amount,
+            percent: total == 0 ? 0 : amount * 100 / total,
+            comparedCents: comparedAmounts == null
+                ? null
+                : (comparedAmounts[key] ?? 0),
+          );
+        }).toList()..sort((a, b) {
+          final byAmount = b.amountCents.compareTo(a.amountCents);
+          return byAmount != 0 ? byAmount : a.name.compareTo(b.name);
+        });
     return shares;
   }
 }

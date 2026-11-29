@@ -22,12 +22,12 @@ class FinanceCategoryModel {
   const FinanceCategoryModel._();
 
   static Map<String, dynamic> toJson(FinanceCategory category) => {
-        'name': category.name.trim(),
-        'nameKey': financeNameKey(category.name),
-        'type': category.type.wireName,
-        'colorValue': category.colorValue,
-        'createdAt': Timestamp.fromDate(category.createdAt),
-      };
+    'name': category.name.trim(),
+    'nameKey': financeNameKey(category.name),
+    'type': category.type.wireName,
+    'colorValue': category.colorValue,
+    'createdAt': Timestamp.fromDate(category.createdAt),
+  };
 
   static FinanceCategory fromFirestore(String id, Map<String, dynamic> json) =>
       FinanceCategory(
@@ -43,10 +43,10 @@ class FinanceWalletModel {
   const FinanceWalletModel._();
 
   static Map<String, dynamic> toJson(FinanceWallet wallet) => {
-        'name': wallet.name.trim(),
-        'nameKey': financeNameKey(wallet.name),
-        'createdAt': Timestamp.fromDate(wallet.createdAt),
-      };
+    'name': wallet.name.trim(),
+    'nameKey': financeNameKey(wallet.name),
+    'createdAt': Timestamp.fromDate(wallet.createdAt),
+  };
 
   static FinanceWallet fromFirestore(String id, Map<String, dynamic> json) =>
       FinanceWallet(
@@ -97,7 +97,7 @@ class FinanceMovementModel {
       updatedAt: _date(json['updatedAt']),
       paymentMethod: isExpense
           ? (FinancePaymentMethod.fromWire(json['paymentMethod'] as String?) ??
-              FinancePaymentMethod.cash)
+                FinancePaymentMethod.cash)
           : null,
       walletId: isExpense ? json['walletId'] as String? : null,
       recipient: isExpense ? _optionalText(json['recipient']) : null,
