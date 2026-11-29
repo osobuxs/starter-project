@@ -10,6 +10,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 3. Commit, then tag `vMAJOR.MINOR.PATCH` on `main` and push the tag.
 4. Build the APK with `frontend/build_apk.bat` (Flutter pinned in `frontend/.fvmrc`).
 
+## [1.3.0] - 2026-11-29
+
+### Added
+
+- La Loba: perfect-cut bonuses (-5 / -10) per hand, both can be claimed at once.
+- La Loba: knock out a player in one tap (exactly the points that take them out).
+- La Loba: scores are read aloud, and the game shows elapsed and last-hand times.
+- La Loba: winner celebration with fireworks and applause when a game finishes.
+- Truco: realtime list of games in progress, seat slots per team, optional player email and "Volver a jugar" with the finished game's setup.
+- Core: module icons on the dashboard and section navigation in the shared scaffold.
+
+### Changed
+
+- Truco: the history tab was removed from the module's bottom navigation.
+- Dashboard: modules open on top of the dashboard instead of replacing it.
+
 ## [1.2.0] - 2026-10-28
 
 ### Added
