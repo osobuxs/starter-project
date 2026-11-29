@@ -90,7 +90,7 @@ class WeekPeriod extends FinancePeriod {
   /// Local midnight of the Monday that starts the week.
   final DateTime monday;
 
-  WeekPeriod._(this.monday);
+  const WeekPeriod._(this.monday);
 
   /// The week that contains [date].
   factory WeekPeriod.containing(DateTime date) {
@@ -133,7 +133,7 @@ class RangePeriod extends FinancePeriod {
   final DateTime firstDay;
   final DateTime lastDay;
 
-  RangePeriod._(this.firstDay, this.lastDay);
+  const RangePeriod._(this.firstDay, this.lastDay);
 
   /// Builds the range from two days in any order.
   factory RangePeriod(DateTime from, DateTime to) {
