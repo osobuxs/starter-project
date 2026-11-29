@@ -13,6 +13,9 @@ import 'package:news_app_clean_architecture/features/auth/presentation/bloc/auth
 import 'package:news_app_clean_architecture/features/auth/presentation/pages/login/login_page.dart';
 import 'package:news_app_clean_architecture/features/auth/presentation/pages/register/register_page.dart';
 import 'package:news_app_clean_architecture/features/dashboard/presentation/pages/dashboard_page.dart';
+import 'package:news_app_clean_architecture/features/finanzas/presentation/bloc/finanzas_cubit.dart';
+import 'package:news_app_clean_architecture/features/finanzas/presentation/finanzas_route_names.dart';
+import 'package:news_app_clean_architecture/features/finanzas/presentation/pages/finanzas_wrapper.dart';
 import 'package:news_app_clean_architecture/features/user_profile/presentation/pages/user_profile_page.dart';
 import 'package:news_app_clean_architecture/features/la_loba/presentation/bloc/game_bloc.dart';
 import 'package:news_app_clean_architecture/features/la_loba/presentation/bloc/game_event.dart';
@@ -448,6 +451,17 @@ class AppRoutes {
               ),
             ],
             child: TrucoPlayerDetailPage(playerId: trucoPlayerId),
+          ),
+        );
+
+      // ---- Finanzas ----
+      case FinanzasRouteNames.finanzas:
+        return _materialRoute(
+          settings,
+          policy: policy,
+          child: BlocProvider<FinanzasCubit>(
+            create: (_) => sl<FinanzasCubit>()..start(),
+            child: const FinanzasWrapper(),
           ),
         );
 

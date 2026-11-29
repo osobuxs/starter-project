@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:news_app_clean_architecture/core/navigation/route_names.dart';
 import 'package:news_app_clean_architecture/core/widgets/app_section_scaffold.dart';
 import 'package:news_app_clean_architecture/core/widgets/module_icons.dart';
+import 'package:news_app_clean_architecture/features/finanzas/presentation/finanzas_route_names.dart';
 import 'package:news_app_clean_architecture/features/truco/presentation/truco_route_names.dart';
 
 class DashboardPage extends StatelessWidget {
@@ -108,6 +109,14 @@ class DashboardPage extends StatelessWidget {
                             label: 'Truco',
                             onTap: () => Navigator.of(context)
                                 .pushNamed(TrucoRouteNames.truco),
+                          ),
+                          _DashboardChip(
+                            icon: const Icon(
+                              Icons.account_balance_wallet_outlined,
+                            ),
+                            label: 'Finanzas',
+                            onTap: () => Navigator.of(context)
+                                .pushNamed(FinanzasRouteNames.finanzas),
                           ),
                         ],
                       ),

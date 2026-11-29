@@ -6,6 +6,7 @@ import 'package:news_app_clean_architecture/core/widgets/app_dialogs.dart';
 import 'package:news_app_clean_architecture/core/widgets/module_icons.dart';
 import 'package:news_app_clean_architecture/features/auth/presentation/bloc/auth_cubit.dart';
 import 'package:news_app_clean_architecture/features/auth/presentation/bloc/auth_state.dart';
+import 'package:news_app_clean_architecture/features/finanzas/presentation/finanzas_route_names.dart';
 import 'package:news_app_clean_architecture/features/truco/presentation/truco_route_names.dart';
 
 enum AppSectionDrawerVariant { full, auth }
@@ -241,6 +242,15 @@ class _AppSectionDrawer extends StatelessWidget {
             icon: const ModuleIcon(ModuleIconKind.swordAce),
             label: 'Truco',
             onTap: () => _openSection(context, TrucoRouteNames.truco),
+          ),
+          _DrawerRouteTile(
+            icon: const Icon(Icons.account_balance_wallet_outlined),
+            label: 'Finanzas',
+            onTap: () => _navigateToProtectedRoute(
+              context,
+              routeName: FinanzasRouteNames.finanzas,
+              label: 'Finanzas',
+            ),
           ),
           const Divider(),
           _DrawerRouteTile(

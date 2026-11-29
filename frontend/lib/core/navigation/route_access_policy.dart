@@ -1,4 +1,5 @@
 import 'package:news_app_clean_architecture/core/navigation/route_names.dart';
+import 'package:news_app_clean_architecture/features/finanzas/presentation/finanzas_route_names.dart';
 
 enum AppRouteAccessPolicy { public, protected, authOnly }
 
@@ -27,6 +28,7 @@ AppRoutePolicy resolveAppRoutePolicy(String? routeName) {
     case AppRouteNames.createArticle:
     case AppRouteNames.myNotes:
     case AppRouteNames.myFavorites:
+    case FinanzasRouteNames.finanzas:
       return const AppRoutePolicy.protected();
     case AppRouteNames.dashboard:
     case AppRouteNames.news:
