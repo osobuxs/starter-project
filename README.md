@@ -4,8 +4,6 @@ A multi-module Flutter app backed by Firebase. It brings together a news reader 
 
 Every game is stored in Firestore and updates in real time, so everyone at the table can follow the score from their own phone while the admin keeps it.
 
-> Started from a Flutter clean-architecture starter (a news app). It has since grown into an independent project with its own modules, backend rules and release cycle.
-
 ## Modules
 
 | Module | What it does |
@@ -93,3 +91,7 @@ The app version lives in `frontend/pubspec.yaml` and follows [Semantic Versionin
 **Exequiel Vega** · [github.com/osobuxs](https://github.com/osobuxs)
 
 Design, development and maintenance of the app and every module.
+
+## License
+
+Copyright © 2026 Exequiel Vega. All rights reserved. See [`LICENSE`](./LICENSE).
