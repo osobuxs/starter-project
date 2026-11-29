@@ -10,9 +10,14 @@ class GameEntity extends Equatable {
   final List<String> participantIds; // Firestore references
   final String currentDealerId;
   final int currentHand;
-  final Map<String, dynamic> participantStates; // {participantId: {score: int, status: 'active'/'eliminated'/'reinstarted'}}
+  final Map<String, dynamic>
+      participantStates; // {participantId: {score: int, status: 'active'/'eliminated'/'reinstarted'}}
   final String? winnerId;
   final List<HandEntity> hands;
+
+  /// When a hand was last closed or corrected (epoch ms). Null on games
+  /// written before it was persisted.
+  final int? updatedAt;
 
   const GameEntity({
     required this.id,
@@ -25,6 +30,7 @@ class GameEntity extends Equatable {
     this.participantStates = const {},
     this.winnerId,
     this.hands = const [],
+    this.updatedAt,
   });
 
   GameEntity copyWith({
@@ -39,6 +45,7 @@ class GameEntity extends Equatable {
     String? winnerId,
     bool clearWinnerId = false,
     List<HandEntity>? hands,
+    int? updatedAt,
   }) {
     return GameEntity(
       id: id ?? this.id,
@@ -51,20 +58,22 @@ class GameEntity extends Equatable {
       participantStates: participantStates ?? this.participantStates,
       winnerId: clearWinnerId ? null : (winnerId ?? this.winnerId),
       hands: hands ?? this.hands,
+      updatedAt: updatedAt ?? this.updatedAt,
     );
   }
 
   @override
   List<Object?> get props => [
-    id,
-    name,
-    status,
-    date,
-    participantIds,
-    currentDealerId,
-    currentHand,
-    participantStates,
-    winnerId,
-    hands,
-  ];
+        id,
+        name,
+        status,
+        date,
+        participantIds,
+        currentDealerId,
+        currentHand,
+        participantStates,
+        winnerId,
+        hands,
+        updatedAt,
+      ];
 }

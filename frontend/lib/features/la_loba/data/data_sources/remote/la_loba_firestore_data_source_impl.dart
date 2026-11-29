@@ -140,6 +140,7 @@ class LaLobaFirestoreDataSourceImpl implements LaLobaFirestoreDataSource {
           (data['participantStates'] ?? {}) as Map<String, dynamic>,
       winnerId: data['winnerId'] as String?,
       hands: hands,
+      updatedAt: data['updatedAt'] as int?,
     );
   }
 
@@ -179,6 +180,7 @@ class LaLobaFirestoreDataSourceImpl implements LaLobaFirestoreDataSource {
       'currentDealerId': commit.nextDealerId,
       'currentHand': commit.nextHandNumber,
       'participantStates': commit.participantStates,
+      'updatedAt': commit.updatedAt,
     };
     final winnerId = commit.winnerId;
     if (winnerId != null) {

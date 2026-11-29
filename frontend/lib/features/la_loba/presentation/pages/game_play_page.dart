@@ -1,9 +1,13 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:news_app_clean_architecture/core/navigation/route_names.dart';
 import 'package:news_app_clean_architecture/features/la_loba/domain/entities/hand.dart';
+import 'package:news_app_clean_architecture/features/la_loba/domain/entities/game.dart';
 import 'package:news_app_clean_architecture/features/la_loba/domain/services/board_history.dart';
+import 'package:news_app_clean_architecture/features/la_loba/domain/services/game_round_rules.dart';
+import 'package:news_app_clean_architecture/features/la_loba/domain/services/game_timing.dart';
 import 'package:news_app_clean_architecture/features/la_loba/presentation/bloc/game_bloc.dart';
 import 'package:news_app_clean_architecture/features/la_loba/presentation/bloc/game_event.dart';
 import 'package:news_app_clean_architecture/features/la_loba/presentation/bloc/game_state.dart';
@@ -12,12 +16,17 @@ import 'package:news_app_clean_architecture/features/la_loba/presentation/bloc/m
 import 'package:news_app_clean_architecture/features/la_loba/presentation/bloc/participant_bloc.dart';
 import 'package:news_app_clean_architecture/features/la_loba/presentation/bloc/participant_event.dart';
 import 'package:news_app_clean_architecture/features/la_loba/presentation/bloc/participant_state.dart';
+import 'package:news_app_clean_architecture/features/la_loba/presentation/pages/game_finished_page.dart';
+import 'package:news_app_clean_architecture/core/celebration/score_speaker.dart';
 import 'package:news_app_clean_architecture/features/la_loba/presentation/utils/participant_display.dart';
 
 class GamePlayPage extends StatefulWidget {
   final String gameId;
 
-  const GamePlayPage({super.key, required this.gameId});
+  /// Reads scores aloud; defaults to the phone's text-to-speech engine.
+  final ScoreSpeaker? speaker;
+
+  const GamePlayPage({super.key, required this.gameId, this.speaker});
 
   @override
   State<GamePlayPage> createState() => _GamePlayPageState();
@@ -28,8 +37,17 @@ class _GamePlayPageState extends State<GamePlayPage> {
   static const int _scoreMax = 999;
   static const Color _eliminationCellColor = Color(0xFFD32F2F);
   static const Color _rejoinCellColor = Color(0xFFFF9800);
+  static const Color _cutFiveColor = Color(0xFF1565C0);
+  static const Color _cutTenColor = Color(0xFF2E7D32);
 
   final Map<String, TextEditingController> _scoreControllers = {};
+
+  ScoreSpeaker? _speakerInstance;
+
+  /// Created on first use so the board never touches the speech engine
+  /// unless someone asks it to talk.
+  ScoreSpeaker get _speaker =>
+      _speakerInstance ??= widget.speaker ?? TtsScoreSpeaker();
 
   @override
   void initState() {
@@ -45,6 +63,7 @@ class _GamePlayPageState extends State<GamePlayPage> {
     for (final controller in _scoreControllers.values) {
       controller.dispose();
     }
+    if (widget.speaker == null) _speakerInstance?.dispose();
     super.dispose();
   }
 
@@ -93,7 +112,7 @@ class _GamePlayPageState extends State<GamePlayPage> {
               .add(const FetchAllParticipantsEvent());
           Navigator.of(context).pushReplacementNamed(
             AppRouteNames.laLobaFinished,
-            arguments: widget.gameId,
+            arguments: GameFinishedArgs(widget.gameId, celebrate: true),
           );
         }
 
@@ -125,6 +144,13 @@ class _GamePlayPageState extends State<GamePlayPage> {
               style: const TextStyle(color: Colors.black),
             ),
             actions: [
+              if (game != null)
+                IconButton(
+                  key: const ValueKey('speak-scoreboard'),
+                  tooltip: 'Leer puntajes',
+                  icon: const Icon(Icons.volume_up, color: Colors.black),
+                  onPressed: () => _speakScoreboard(context, game),
+                ),
               if (canEditLastHand)
                 TextButton.icon(
                   icon: const Icon(Icons.edit, color: Colors.black),
@@ -170,6 +196,7 @@ class _GamePlayPageState extends State<GamePlayPage> {
                                 (id) => _isActive(game.participantStates[id]))
                             .toList();
                         final boardHistory = buildBoardHistory(game);
+                        final duration = gameDuration(game);
 
                         return Column(
                           children: [
@@ -182,7 +209,9 @@ class _GamePlayPageState extends State<GamePlayPage> {
                               ),
                             Padding(
                               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                              child: Row(
+                              child: Wrap(
+                                spacing: 12,
+                                runSpacing: 4,
                                 children: [
                                   Text(
                                     'Participantes: ${participantIds.length}',
@@ -190,7 +219,14 @@ class _GamePlayPageState extends State<GamePlayPage> {
                                       fontWeight: FontWeight.bold,
                                     ),
                                   ),
-                                  const SizedBox(width: 12),
+                                  if (duration != null)
+                                    Text(
+                                      'Duración: ${formatGameDuration(duration)}',
+                                      key: const ValueKey('game-duration'),
+                                      style: TextStyle(
+                                        color: Colors.grey.shade700,
+                                      ),
+                                    ),
                                   Text(
                                     'Dealer: ${shortParticipantLabel(game.currentDealerId, participantNames)}',
                                     style: TextStyle(
@@ -238,10 +274,21 @@ class _GamePlayPageState extends State<GamePlayPage> {
                                                     ...participantIds.map(
                                                       (participantId) =>
                                                           DataColumn(
-                                                        label: Text(
-                                                          shortParticipantLabel(
+                                                        label: _SpeakOnHold(
+                                                          key: ValueKey(
+                                                            'speak-header-$participantId',
+                                                          ),
+                                                          onHold: () =>
+                                                              _speakParticipant(
+                                                            game,
                                                             participantId,
                                                             participantNames,
+                                                          ),
+                                                          child: Text(
+                                                            shortParticipantLabel(
+                                                              participantId,
+                                                              participantNames,
+                                                            ),
                                                           ),
                                                         ),
                                                       ),
@@ -367,14 +414,26 @@ class _GamePlayPageState extends State<GamePlayPage> {
                                           child: Row(
                                             children: [
                                               SizedBox(
-                                                width: 64,
-                                                child: Text(
-                                                  shortLabel,
-                                                  style: TextStyle(
-                                                    fontWeight: FontWeight.w700,
-                                                    color: isActive
-                                                        ? Colors.black
-                                                        : Colors.grey,
+                                                width: 56,
+                                                child: _SpeakOnHold(
+                                                  key: ValueKey(
+                                                    'speak-entry-$participantId',
+                                                  ),
+                                                  onHold: () =>
+                                                      _speakParticipant(
+                                                    game,
+                                                    participantId,
+                                                    participantNames,
+                                                  ),
+                                                  child: Text(
+                                                    shortLabel,
+                                                    style: TextStyle(
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                      color: isActive
+                                                          ? Colors.black
+                                                          : Colors.grey,
+                                                    ),
                                                   ),
                                                 ),
                                               ),
@@ -400,19 +459,11 @@ class _GamePlayPageState extends State<GamePlayPage> {
                                                   inputFormatters: [
                                                     _scoreInputFormatter,
                                                   ],
-                                                  onChanged: (value) {
-                                                    final score =
-                                                        _parseScoreInput(value);
-                                                    context
-                                                        .read<GameBloc>()
-                                                        .add(
-                                                          RecordScoreEvent(
-                                                            participantId:
-                                                                participantId,
-                                                            points: score,
-                                                          ),
-                                                        );
-                                                  },
+                                                  onChanged: (value) =>
+                                                      _onScoreTyped(
+                                                    participantId,
+                                                    value,
+                                                  ),
                                                 ),
                                               ),
                                               const SizedBox(width: 8),
@@ -436,6 +487,43 @@ class _GamePlayPageState extends State<GamePlayPage> {
                                                   participantId: participantId,
                                                   delta: 1,
                                                 ),
+                                              ),
+                                              const SizedBox(width: 8),
+                                              for (final bonus
+                                                  in validCutBonuses) ...[
+                                                if (bonus == -10)
+                                                  const SizedBox(width: 4),
+                                                _CutBonusButton(
+                                                  key: ValueKey(
+                                                    'cut-$bonus-$participantId',
+                                                  ),
+                                                  bonus: bonus,
+                                                  color: _cutBonusColor(bonus),
+                                                  selected: cutBonusParts(
+                                                    state.currentHandCuts[
+                                                            participantId] ??
+                                                        0,
+                                                  ).contains(bonus),
+                                                  enabled:
+                                                      isActive && !isReadOnly,
+                                                  onPressed: () =>
+                                                      _toggleCutBonus(
+                                                    participantId,
+                                                    bonus,
+                                                  ),
+                                                ),
+                                              ],
+                                              const SizedBox(width: 4),
+                                              _ScoreAdjustButton(
+                                                key: ValueKey(
+                                                  'knockout-$participantId',
+                                                ),
+                                                icon: Icons.block,
+                                                color: _eliminationCellColor,
+                                                enabled:
+                                                    isActive && !isReadOnly,
+                                                onPressed: () =>
+                                                    _knockOut(participantId),
                                               ),
                                             ],
                                           ),
@@ -697,7 +785,7 @@ class _GamePlayPageState extends State<GamePlayPage> {
     if (controller == null) return;
 
     final current = _parseScoreInput(controller.text);
-    final next = _clampScore(current + delta);
+    final next = _clampEntry(participantId, current + delta);
     final nextText = next.toString();
 
     if (controller.text != nextText) {
@@ -707,6 +795,89 @@ class _GamePlayPageState extends State<GamePlayPage> {
     context.read<GameBloc>().add(
           RecordScoreEvent(participantId: participantId, points: next),
         );
+  }
+
+  /// Most points the participant can get this hand: up to 101, out.
+  int _maxEntry(String participantId) {
+    final game = context.read<GameBloc>().state.game;
+    if (game == null) return _scoreMax;
+    return maxHandPoints(
+      _extractTotalScore(game.participantStates[participantId]),
+    );
+  }
+
+  int _clampEntry(String participantId, int value) {
+    final max = _maxEntry(participantId);
+    return _clampScore(value > max ? max : value);
+  }
+
+  void _onScoreTyped(String participantId, String value) {
+    final typed = _parseScoreInput(value);
+    final score = _clampEntry(participantId, typed);
+    final controller = _scoreControllers[participantId];
+    // Over the limit: show the cap right away instead of the typed number.
+    if (controller != null && score != typed) {
+      controller.value = TextEditingValue(
+        text: '$score',
+        selection: TextSelection.collapsed(offset: '$score'.length),
+      );
+    }
+    context.read<GameBloc>().add(
+          RecordScoreEvent(participantId: participantId, points: score),
+        );
+  }
+
+  /// Fills the entry with exactly what takes the participant to 101.
+  void _knockOut(String participantId) {
+    final controller = _scoreControllers[participantId];
+    if (controller != null) controller.text = '${_maxEntry(participantId)}';
+    context.read<GameBloc>().add(KnockOutParticipantEvent(participantId));
+  }
+
+  void _toggleCutBonus(String participantId, int bonus) {
+    context.read<GameBloc>().add(
+          ToggleCutBonusEvent(participantId: participantId, bonus: bonus),
+        );
+  }
+
+  Color _cutBonusColor(int bonus) =>
+      bonus == -10 ? _cutTenColor : _cutFiveColor;
+
+  String _announcementFor(
+    GameEntity game,
+    String participantId,
+    Map<String, String> participantNames,
+  ) {
+    final participantState = game.participantStates[participantId];
+    return scoreAnnouncement(
+      name: participantNames[participantId] ?? 'Jugador',
+      score: _extractTotalScore(participantState),
+      eliminated: participantState is Map<String, dynamic> &&
+          participantState['status'] == 'eliminated',
+      winner: game.winnerId == participantId,
+    );
+  }
+
+  void _speakParticipant(
+    GameEntity game,
+    String participantId,
+    Map<String, String> participantNames,
+  ) {
+    HapticFeedback.mediumImpact();
+    _speaker.speak(_announcementFor(game, participantId, participantNames));
+  }
+
+  /// Everyone in table order with their total.
+  void _speakScoreboard(BuildContext context, GameEntity game) {
+    final participantNames = {
+      for (final participant
+          in context.read<ParticipantBloc>().state.participants)
+        participant.id: participant.name,
+    };
+    _speaker.speak(scoreboardAnnouncement([
+      for (final participantId in game.participantIds)
+        _announcementFor(game, participantId, participantNames),
+    ]));
   }
 
   int _extractTotalScore(dynamic participantState) {
@@ -749,18 +920,41 @@ class _GamePlayPageState extends State<GamePlayPage> {
 
     final rejoinScore =
         boardHistory.rejoinScoresByHand[hand.handNumber]?[participantId];
-    if (rejoinScore != null) {
-      return Column(
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(
-            scoreText,
-            style: const TextStyle(
-              color: _rejoinCellColor,
-              fontWeight: FontWeight.bold,
+    final isElimination =
+        boardHistory.eliminationHandByParticipant[participantId] ==
+            hand.handNumber;
+    final cutBonus = hand.cutBonuses?[participantId];
+
+    final Color? scoreColor = rejoinScore != null
+        ? _rejoinCellColor
+        : (isElimination ? _eliminationCellColor : null);
+    final score = Text(
+      scoreText,
+      style: scoreColor == null
+          ? null
+          : TextStyle(color: scoreColor, fontWeight: FontWeight.bold),
+    );
+    if (rejoinScore == null && cutBonus == null) return score;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        score,
+        if (cutBonus != null)
+          for (final bonus in cutBonusParts(cutBonus))
+            Text(
+              '($bonus)',
+              key: ValueKey(
+                'cut-bonus-${hand.handNumber}-$participantId-$bonus',
+              ),
+              style: TextStyle(
+                color: _cutBonusColor(bonus),
+                fontSize: 10,
+                fontWeight: FontWeight.bold,
+              ),
             ),
-          ),
+        if (rejoinScore != null)
           Text(
             '($rejoinScore)',
             key: ValueKey('rejoin-score-${hand.handNumber}-$participantId'),
@@ -769,23 +963,8 @@ class _GamePlayPageState extends State<GamePlayPage> {
               fontSize: 10,
             ),
           ),
-        ],
-      );
-    }
-
-    final eliminationHand =
-        boardHistory.eliminationHandByParticipant[participantId];
-    if (eliminationHand == hand.handNumber) {
-      return Text(
-        scoreText,
-        style: const TextStyle(
-          color: _eliminationCellColor,
-          fontWeight: FontWeight.bold,
-        ),
-      );
-    }
-
-    return Text(scoreText);
+      ],
+    );
   }
 
   static final TextInputFormatter _scoreInputFormatter =
@@ -803,11 +982,14 @@ class _ScoreAdjustButton extends StatelessWidget {
   final IconData icon;
   final bool enabled;
   final VoidCallback onPressed;
+  final Color? color;
 
   const _ScoreAdjustButton({
+    super.key,
     required this.icon,
     required this.enabled,
     required this.onPressed,
+    this.color,
   });
 
   @override
@@ -820,9 +1002,75 @@ class _ScoreAdjustButton extends StatelessWidget {
         style: OutlinedButton.styleFrom(
           padding: EdgeInsets.zero,
           visualDensity: VisualDensity.compact,
+          foregroundColor: color,
         ),
         child: Icon(icon, size: 16),
       ),
+    );
+  }
+}
+
+/// Perfect-cut toggle (-5 or -10), filled while picked for this hand.
+class _CutBonusButton extends StatelessWidget {
+  final int bonus;
+  final Color color;
+  final bool selected;
+  final bool enabled;
+  final VoidCallback onPressed;
+
+  const _CutBonusButton({
+    super.key,
+    required this.bonus,
+    required this.color,
+    required this.selected,
+    required this.enabled,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 40,
+      height: 36,
+      child: OutlinedButton(
+        onPressed: enabled ? onPressed : null,
+        style: OutlinedButton.styleFrom(
+          padding: EdgeInsets.zero,
+          visualDensity: VisualDensity.compact,
+          foregroundColor: selected ? Colors.white : color,
+          backgroundColor: selected ? color : null,
+          side: BorderSide(color: enabled ? color : Colors.grey.shade300),
+        ),
+        child: Text(
+          '$bonus',
+          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+        ),
+      ),
+    );
+  }
+}
+
+/// Runs [onHold] once the child has been held for one second.
+class _SpeakOnHold extends StatelessWidget {
+  static const holdDuration = Duration(seconds: 1);
+
+  final VoidCallback onHold;
+  final Widget child;
+
+  const _SpeakOnHold({super.key, required this.onHold, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return RawGestureDetector(
+      behavior: HitTestBehavior.opaque,
+      gestures: {
+        LongPressGestureRecognizer:
+            GestureRecognizerFactoryWithHandlers<LongPressGestureRecognizer>(
+          () => LongPressGestureRecognizer(duration: holdDuration),
+          (recognizer) => recognizer.onLongPress = onHold,
+        ),
+      },
+      child: child,
     );
   }
 }

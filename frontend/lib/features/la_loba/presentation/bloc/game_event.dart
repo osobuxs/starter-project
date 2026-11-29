@@ -64,6 +64,32 @@ class RecordScoreEvent extends GameEvent {
   List<Object?> get props => [participantId, points];
 }
 
+/// Claims or drops a perfect-cut bonus (-5 or -10) for the current hand.
+/// Both bonuses can be claimed at once.
+class ToggleCutBonusEvent extends GameEvent {
+  final String participantId;
+  final int bonus;
+
+  const ToggleCutBonusEvent({
+    required this.participantId,
+    required this.bonus,
+  });
+
+  @override
+  List<Object?> get props => [participantId, bonus];
+}
+
+/// Gives a participant exactly the points that take them out (101) and
+/// drops their cut bonuses.
+class KnockOutParticipantEvent extends GameEvent {
+  final String participantId;
+
+  const KnockOutParticipantEvent(this.participantId);
+
+  @override
+  List<Object?> get props => [participantId];
+}
+
 class FinishPartidaEvent extends GameEvent {
   final String gameId;
 

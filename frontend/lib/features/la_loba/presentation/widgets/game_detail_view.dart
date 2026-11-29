@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:news_app_clean_architecture/features/la_loba/domain/entities/game.dart';
+import 'package:news_app_clean_architecture/features/la_loba/presentation/utils/game_time_labels.dart';
 
 class GameDetailView extends StatelessWidget {
   final GameEntity game;
@@ -71,6 +72,12 @@ class GameDetailView extends StatelessWidget {
                         ),
                       ],
                     ),
+                    if (gameEndLabel(game) != null) ...[
+                      const SizedBox(height: 12),
+                      Text(gameEndLabel(game)!),
+                      const SizedBox(height: 4),
+                      Text(gameDurationLabel(game)!),
+                    ],
                   ],
                 ),
               ),
@@ -163,15 +170,19 @@ class GameDetailView extends StatelessWidget {
                       ...game.participantStates.entries.map((entry) {
                         final participantId = entry.key;
                         final score = entry.value['totalScore'] ?? 0;
-                        final name = participantNames[participantId] ?? 'Desconocido';
+                        final name =
+                            participantNames[participantId] ?? 'Desconocido';
                         final isWinner = participantId == game.winnerId;
 
                         return ListTile(
                           title: Text(
                             name,
                             style: TextStyle(
-                              fontWeight: isWinner ? FontWeight.bold : FontWeight.normal,
-                              color: isWinner ? Colors.amber[700] : Colors.black,
+                              fontWeight: isWinner
+                                  ? FontWeight.bold
+                                  : FontWeight.normal,
+                              color:
+                                  isWinner ? Colors.amber[700] : Colors.black,
                             ),
                           ),
                           trailing: Text(
@@ -179,7 +190,8 @@ class GameDetailView extends StatelessWidget {
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 16,
-                              color: isWinner ? Colors.amber[700] : Colors.black,
+                              color:
+                                  isWinner ? Colors.amber[700] : Colors.black,
                             ),
                           ),
                         );

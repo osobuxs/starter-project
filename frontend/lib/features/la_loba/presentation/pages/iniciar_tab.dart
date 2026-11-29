@@ -6,6 +6,7 @@ import 'package:news_app_clean_architecture/features/la_loba/presentation/bloc/m
 import 'package:news_app_clean_architecture/features/la_loba/presentation/bloc/multi_game_state.dart';
 import 'package:news_app_clean_architecture/features/la_loba/presentation/bloc/participant_bloc.dart';
 import 'package:news_app_clean_architecture/features/la_loba/presentation/bloc/participant_state.dart';
+import 'package:news_app_clean_architecture/features/la_loba/presentation/utils/participant_display.dart';
 import 'package:news_app_clean_architecture/features/la_loba/presentation/widgets/game_history_tile.dart';
 
 class IniciarTab extends StatelessWidget {
@@ -118,6 +119,10 @@ class IniciarTab extends StatelessWidget {
                             return GameHistoryTile(
                               game: game,
                               showWinner: true,
+                              winnerName: participantNameById(
+                                participantState.participants,
+                                game.winnerId,
+                              ),
                               onTap: () {
                                 if (game.status == 'finished') {
                                   Navigator.of(context).pushNamed(

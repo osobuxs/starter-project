@@ -42,6 +42,7 @@ class GameBloc extends Bloc<GameEvent, GameState> {
   int? _pendingRetryReentryBaseScore;
   Map<String, int>? _pendingRoundScores;
   Map<String, int>? _pendingRejoinScores;
+  Map<String, int>? _pendingCutBonuses;
 
   StreamSubscription<DataState<GameEntity>>? _gameSubscription;
 
@@ -67,6 +68,8 @@ class GameBloc extends Bloc<GameEvent, GameState> {
     on<LoadGameEvent>(_onLoadGame);
     on<AddPlayerEvent>(_onAddPlayer);
     on<RecordScoreEvent>(_onRecordScore);
+    on<ToggleCutBonusEvent>(_onToggleCutBonus);
+    on<KnockOutParticipantEvent>(_onKnockOutParticipant);
     on<FinishPartidaEvent>(_onFinishPartida);
     on<ResolveRetryDecisionEvent>(_onResolveRetryDecision);
     on<_RemoteGameUpdatedEvent>(_onRemoteGameUpdated);
@@ -171,8 +174,9 @@ class GameBloc extends Bloc<GameEvent, GameState> {
 
     // currentHandScores is deliberately untouched: the scorer may be typing.
     emit(state.copyWith(
-      status:
-          finishedRemotely ? GameBlocStatus.gameFinished : GameBlocStatus.loaded,
+      status: finishedRemotely
+          ? GameBlocStatus.gameFinished
+          : GameBlocStatus.loaded,
       game: remote,
     ));
   }
@@ -213,7 +217,13 @@ class GameBloc extends Bloc<GameEvent, GameState> {
     emit(state.copyWith(
       status: GameBlocStatus.loaded,
       game: reverted,
-      currentHandScores: Map<String, int>.from(hand.scores),
+      // The input shows the typed points; the cut bonus goes back to its
+      // own button so it is not counted twice.
+      currentHandScores: {
+        for (final entry in hand.scores.entries)
+          entry.key: entry.value - (hand.cutBonuses?[entry.key] ?? 0),
+      },
+      currentHandCuts: Map<String, int>.from(hand.cutBonuses ?? const {}),
       editingHandNumber: hand.handNumber,
       clearError: true,
     ));
@@ -234,6 +244,7 @@ class GameBloc extends Bloc<GameEvent, GameState> {
       status: GameBlocStatus.loaded,
       game: restored,
       currentHandScores: const {},
+      currentHandCuts: const {},
       clearEditingHandNumber: true,
       clearPendingRetryParticipantIds: true,
       clearCurrentRetryParticipantId: true,
@@ -306,9 +317,59 @@ class GameBloc extends Bloc<GameEvent, GameState> {
     }
 
     final updated = {...state.currentHandScores};
-    updated[event.participantId] = _clampScore(event.points);
+    updated[event.participantId] = _clampScore(
+      event.points,
+      max: _maxHandPointsOf(game, event.participantId),
+    );
 
     emit(state.copyWith(currentHandScores: updated));
+  }
+
+  int _maxHandPointsOf(GameEntity game, String participantId) {
+    final participantState = game.participantStates[participantId];
+    final score =
+        participantState is Map ? participantState['score'] as int? ?? 0 : 0;
+    return maxHandPoints(score);
+  }
+
+  void _onKnockOutParticipant(
+    KnockOutParticipantEvent event,
+    Emitter<GameState> emit,
+  ) {
+    final game = state.game;
+    if (game == null || game.status == 'finished') return;
+    if (!_isActive(game.participantStates[event.participantId])) return;
+
+    emit(state.copyWith(
+      currentHandScores: {
+        ...state.currentHandScores,
+        event.participantId: _maxHandPointsOf(game, event.participantId),
+      },
+      currentHandCuts: {...state.currentHandCuts}
+        ..remove(event.participantId),
+    ));
+  }
+
+  void _onToggleCutBonus(
+    ToggleCutBonusEvent event,
+    Emitter<GameState> emit,
+  ) {
+    final game = state.game;
+    if (game == null || game.status == 'finished') return;
+    if (!_isActive(game.participantStates[event.participantId])) return;
+    if (!validCutBonuses.contains(event.bonus)) return;
+
+    final total = toggleCutBonus(
+      state.currentHandCuts[event.participantId] ?? 0,
+      event.bonus,
+    );
+    final updated = {...state.currentHandCuts};
+    if (total == 0) {
+      updated.remove(event.participantId);
+    } else {
+      updated[event.participantId] = total;
+    }
+    emit(state.copyWith(currentHandCuts: updated));
   }
 
   void _onFinishPartida(
@@ -332,7 +393,12 @@ class GameBloc extends Bloc<GameEvent, GameState> {
         participantIds: game.participantIds,
         participantStates: game.participantStates,
         enteredScores: state.currentHandScores,
+        cutBonuses: state.currentHandCuts,
       );
+      final cutBonuses = {
+        for (final entry in state.currentHandCuts.entries)
+          if (roundScores.containsKey(entry.key)) entry.key: entry.value,
+      };
 
       final handNumberToPersist = game.currentHand;
       final nextHandNumber = game.currentHand + 1;
@@ -367,6 +433,7 @@ class GameBloc extends Bloc<GameEvent, GameState> {
       _pendingHandNumberToPersist = handNumberToPersist;
       _pendingParticipantStates = scoreUpdate.updatedStates;
       _pendingRoundScores = roundScores;
+      _pendingCutBonuses = cutBonuses;
       _pendingRejoinScores = <String, int>{};
       _pendingRetryReentryBaseScore = computeRejoinBaseScore(
         participantStates: scoreUpdate.updatedStates,
@@ -461,6 +528,8 @@ class GameBloc extends Bloc<GameEvent, GameState> {
     final participantStates = _pendingParticipantStates;
     final roundScores = _pendingRoundScores;
     final rejoinScores = _pendingRejoinScores ?? const <String, int>{};
+    final cutBonuses = _pendingCutBonuses ?? const <String, int>{};
+    final updatedAt = _now().millisecondsSinceEpoch;
 
     if (game == null ||
         gameId == null ||
@@ -497,6 +566,7 @@ class GameBloc extends Bloc<GameEvent, GameState> {
       finishedGame: winnerId != null,
       winnerId: winnerId,
       rejoinScores: Map<String, int>.from(rejoinScores),
+      cutBonuses: Map<String, int>.from(cutBonuses),
     );
     final hands = [
       ...game.hands.where((h) => h.handNumber != handNumber),
@@ -510,6 +580,7 @@ class GameBloc extends Bloc<GameEvent, GameState> {
       hands: hands,
       status: winnerId == null ? null : 'finished',
       winnerId: winnerId,
+      updatedAt: updatedAt,
     );
 
     emit(state.copyWith(
@@ -518,6 +589,7 @@ class GameBloc extends Bloc<GameEvent, GameState> {
           : GameBlocStatus.gameFinished,
       game: nextGame,
       currentHandScores: const {},
+      currentHandCuts: const {},
       clearPendingRetryParticipantIds: true,
       clearCurrentRetryParticipantId: true,
       clearRetryReentryBaseScore: true,
@@ -540,6 +612,7 @@ class GameBloc extends Bloc<GameEvent, GameState> {
       isEdit: originalHand != null,
       revertWinnerId:
           originalHand?.finishedGame == true ? originalHand?.winnerId : null,
+      updatedAt: updatedAt,
     )));
   }
 
@@ -580,9 +653,8 @@ class GameBloc extends Bloc<GameEvent, GameState> {
     required Map<String, dynamic> participantStates,
   }) {
     final n = participantIds.length;
-    final activeIds = participantIds
-        .where((id) => _isActive(participantStates[id]))
-        .toSet();
+    final activeIds =
+        participantIds.where((id) => _isActive(participantStates[id])).toSet();
 
     if (activeIds.isEmpty) return currentDealerId;
     if (activeIds.length == 1) return activeIds.first;
@@ -662,10 +734,11 @@ class GameBloc extends Bloc<GameEvent, GameState> {
     _pendingRetryReentryBaseScore = null;
     _pendingRoundScores = null;
     _pendingRejoinScores = null;
+    _pendingCutBonuses = null;
   }
 
-  int _clampScore(int value) {
-    if (value > 999) return 999;
+  int _clampScore(int value, {int max = 999}) {
+    if (value > max) return max;
     if (value < -999) return -999;
     return value;
   }

@@ -42,6 +42,7 @@ void main() {
       await dataSource.commitHand(
         const HandCommit(
           gameId: 'g1',
+          updatedAt: 5000,
           hand: HandEntity(
             handNumber: 1,
             dealerId: 'p1',
@@ -86,8 +87,7 @@ void main() {
   group('hand rejoin scores', () {
     test('round-trips rejoinScores and reads legacy hands as null', () async {
       await seedGame('g1', ['p1', 'p2', 'p3']);
-      final hands =
-          firestore.collection('games').doc('g1').collection('hands');
+      final hands = firestore.collection('games').doc('g1').collection('hands');
       await hands.doc('1').set({
         'handNumber': 1,
         'dealerId': 'p1',
@@ -98,12 +98,14 @@ void main() {
       await dataSource.commitHand(
         const HandCommit(
           gameId: 'g1',
+          updatedAt: 5000,
           hand: HandEntity(
             handNumber: 2,
             dealerId: 'p2',
             scores: {'p1': 95, 'p2': 10, 'p3': 0},
             timestamp: 2,
             rejoinScores: {'p1': 30},
+            cutBonuses: {'p2': -5},
           ),
           participantIds: ['p1', 'p2', 'p3'],
           participantStates: {
@@ -121,11 +123,18 @@ void main() {
         null,
         {'p1': 30},
       ]);
+      expect(game.hands.map((h) => h.cutBonuses), [
+        null,
+        {'p2': -5},
+      ]);
+      // The game remembers when its last hand was closed.
+      expect(game.updatedAt, 5000);
     });
   });
 
   group('addParticipantToGame', () {
-    test('stores the join hand and score in the participant state without '
+    test(
+        'stores the join hand and score in the participant state without '
         'touching the previous hand', () async {
       await seedGame('g1', ['p1', 'p2']);
       final gameRef = firestore.collection('games').doc('g1');
@@ -187,8 +196,7 @@ void main() {
     test('emits the game with its hands and again when a hand is added',
         () async {
       await seedGame('g1', ['p1', 'p2']);
-      final hands =
-          firestore.collection('games').doc('g1').collection('hands');
+      final hands = firestore.collection('games').doc('g1').collection('hands');
 
       final emissions = <List<int>>[];
       final subscription = dataSource.watchGame('g1').listen(

@@ -20,6 +20,9 @@ class HandCommit extends Equatable {
   final bool isEdit;
   final String? revertWinnerId;
 
+  /// When this hand was closed or corrected (epoch ms), stored on the game.
+  final int updatedAt;
+
   const HandCommit({
     required this.gameId,
     required this.hand,
@@ -30,6 +33,7 @@ class HandCommit extends Equatable {
     this.winnerId,
     this.isEdit = false,
     this.revertWinnerId,
+    required this.updatedAt,
   });
 
   @override
@@ -43,5 +47,6 @@ class HandCommit extends Equatable {
         winnerId,
         isEdit,
         revertWinnerId,
+        updatedAt,
       ];
 }

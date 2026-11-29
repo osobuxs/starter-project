@@ -12,6 +12,7 @@ class GameModel extends GameEntity {
     super.participantStates,
     super.winnerId,
     super.hands,
+    super.updatedAt,
   });
 
   factory GameModel.fromFirestore(Map<String, dynamic> map) {
@@ -23,8 +24,10 @@ class GameModel extends GameEntity {
       participantIds: List<String>.from(map['participantIds'] as List? ?? []),
       currentDealerId: map['currentDealerId'] as String? ?? '',
       currentHand: map['currentHand'] as int? ?? 0,
-      participantStates: Map<String, dynamic>.from(map['participantStates'] as Map? ?? {}),
+      participantStates:
+          Map<String, dynamic>.from(map['participantStates'] as Map? ?? {}),
       winnerId: map['winnerId'] as String?,
+      updatedAt: map['updatedAt'] as int?,
       hands: [], // Hands loaded separately from subcollection
     );
   }
@@ -40,6 +43,7 @@ class GameModel extends GameEntity {
       'currentHand': currentHand,
       'participantStates': participantStates,
       'winnerId': winnerId,
+      if (updatedAt != null) 'updatedAt': updatedAt,
     };
   }
 }

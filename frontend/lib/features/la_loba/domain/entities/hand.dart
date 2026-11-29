@@ -20,6 +20,10 @@ class HandEntity extends Equatable {
   /// board then infers it by replaying the hands).
   final Map<String, int>? rejoinScores;
 
+  /// Perfect-cut bonus per participant (-5 or -10), already included in
+  /// [scores]. Null on hands written before it was persisted.
+  final Map<String, int>? cutBonuses;
+
   const HandEntity({
     required this.handNumber,
     required this.dealerId,
@@ -30,6 +34,7 @@ class HandEntity extends Equatable {
     this.finishedGame = false,
     this.winnerId,
     this.rejoinScores,
+    this.cutBonuses,
   });
 
   bool get canBeEdited =>
@@ -45,6 +50,7 @@ class HandEntity extends Equatable {
     bool? finishedGame,
     String? winnerId,
     Map<String, int>? rejoinScores,
+    Map<String, int>? cutBonuses,
   }) {
     return HandEntity(
       handNumber: handNumber ?? this.handNumber,
@@ -57,6 +63,7 @@ class HandEntity extends Equatable {
       finishedGame: finishedGame ?? this.finishedGame,
       winnerId: winnerId ?? this.winnerId,
       rejoinScores: rejoinScores ?? this.rejoinScores,
+      cutBonuses: cutBonuses ?? this.cutBonuses,
     );
   }
 
@@ -71,5 +78,6 @@ class HandEntity extends Equatable {
         finishedGame,
         winnerId,
         rejoinScores,
+        cutBonuses,
       ];
 }

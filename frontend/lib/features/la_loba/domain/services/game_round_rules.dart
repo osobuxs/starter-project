@@ -8,10 +8,48 @@ class RoundScoresUpdateResult {
   });
 }
 
+/// Bonuses a participant can claim for a perfect cut. Both can be claimed
+/// in the same hand (-15).
+const validCutBonuses = [-5, -10];
+
+/// First total that is out of the game (over the 100-point limit).
+const eliminationScore = 101;
+
+/// Most points a participant with [currentScore] can be given in one hand:
+/// exactly what takes them to [eliminationScore].
+int maxHandPoints(int currentScore) => eliminationScore - currentScore;
+
+/// The single bonuses that make up a claimed cut total, e.g. -15 → [-5, -10].
+List<int> cutBonusParts(int total) {
+  final parts = <int>[];
+  var rest = total;
+  for (final bonus in validCutBonuses.reversed) {
+    if (rest <= bonus) {
+      parts.add(bonus);
+      rest -= bonus;
+    }
+  }
+  return parts.reversed.toList();
+}
+
+/// Claims [bonus] on top of [currentTotal], or drops it when already claimed.
+int toggleCutBonus(int currentTotal, int bonus) {
+  final parts = cutBonusParts(currentTotal);
+  if (parts.contains(bonus)) {
+    parts.remove(bonus);
+  } else {
+    parts.add(bonus);
+  }
+  return parts.fold(0, (sum, part) => sum + part);
+}
+
+/// Points of each active participant for the round: the typed points plus
+/// their perfect-cut bonus, if any.
 Map<String, int> buildRoundScoresForActivePlayers({
   required List<String> participantIds,
   required Map<String, dynamic> participantStates,
   required Map<String, int> enteredScores,
+  Map<String, int> cutBonuses = const {},
 }) {
   final scores = <String, int>{};
 
@@ -21,7 +59,8 @@ Map<String, int> buildRoundScoresForActivePlayers({
       continue;
     }
 
-    scores[participantId] = enteredScores[participantId] ?? 0;
+    scores[participantId] =
+        (enteredScores[participantId] ?? 0) + (cutBonuses[participantId] ?? 0);
   }
 
   return scores;

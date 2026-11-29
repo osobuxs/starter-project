@@ -79,6 +79,7 @@ flutter:
 
   assets:
     - assets/audio/dardos/
+    - assets/audio/la_loba/
 
  
   fonts:

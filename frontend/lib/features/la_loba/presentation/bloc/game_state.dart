@@ -18,6 +18,10 @@ class GameState extends Equatable {
   final GameBlocStatus status;
   final GameEntity? game;
   final Map<String, int> currentHandScores; // participantId -> points
+
+  /// Perfect-cut bonus picked for the hand being entered (-5 or -10),
+  /// added to the typed points when the hand is closed.
+  final Map<String, int> currentHandCuts;
   final String? error;
   final List<String> pendingRetryParticipantIds;
   final String? currentRetryParticipantId;
@@ -30,6 +34,7 @@ class GameState extends Equatable {
     this.status = GameBlocStatus.initial,
     this.game,
     this.currentHandScores = const {},
+    this.currentHandCuts = const {},
     this.error,
     this.pendingRetryParticipantIds = const [],
     this.currentRetryParticipantId,
@@ -70,6 +75,7 @@ class GameState extends Equatable {
     GameEntity? game,
     bool clearGame = false,
     Map<String, int>? currentHandScores,
+    Map<String, int>? currentHandCuts,
     String? error,
     bool clearError = false,
     List<String>? pendingRetryParticipantIds,
@@ -85,6 +91,7 @@ class GameState extends Equatable {
       status: status ?? this.status,
       game: clearGame ? null : (game ?? this.game),
       currentHandScores: currentHandScores ?? this.currentHandScores,
+      currentHandCuts: currentHandCuts ?? this.currentHandCuts,
       error: clearError ? null : (error ?? this.error),
       pendingRetryParticipantIds: clearPendingRetryParticipantIds
           ? const []
@@ -106,6 +113,7 @@ class GameState extends Equatable {
         status,
         game,
         currentHandScores,
+        currentHandCuts,
         error,
         pendingRetryParticipantIds,
         currentRetryParticipantId,

@@ -141,4 +141,25 @@ void main() {
       expect(winnerId, isNull);
     });
   });
+
+  group('perfect cuts and the 101 cap', () {
+    test('splits a claimed cut total into its bonuses', () {
+      expect(cutBonusParts(0), isEmpty);
+      expect(cutBonusParts(-5), [-5]);
+      expect(cutBonusParts(-10), [-10]);
+      expect(cutBonusParts(-15), [-5, -10]);
+    });
+
+    test('toggles each bonus independently', () {
+      expect(toggleCutBonus(0, -5), -5);
+      expect(toggleCutBonus(-5, -10), -15);
+      expect(toggleCutBonus(-15, -5), -10);
+      expect(toggleCutBonus(-10, -10), 0);
+    });
+
+    test('the most a hand can add takes the player exactly to 101', () {
+      expect(maxHandPoints(0), 101);
+      expect(maxHandPoints(80), 21);
+    });
+  });
 }
