@@ -54,3 +54,6 @@ flutter_*.png
 
 # FVM (Flutter Version Management) local SDK link; the pin lives in .fvmrc
 .fvm/
+
+# Gradle output written under android/ by AGP 9
+/android/build/
