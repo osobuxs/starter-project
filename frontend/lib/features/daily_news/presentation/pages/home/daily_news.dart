@@ -27,8 +27,11 @@ class _DailyNewsState extends State<DailyNews> {
   @override
   void initState() {
     super.initState();
+    // The state starts with isLoading = true (spinner until the first page),
+    // so it cannot tell whether a request was made. currentPage stays 0 until
+    // a page loads, which also retries after a failed first load.
     final bloc = context.read<RemoteArticlesBloc>();
-    if (bloc.state.articles.isEmpty && !bloc.state.isLoading) {
+    if (bloc.state.articles.isEmpty && bloc.state.currentPage == 0) {
       bloc.add(const GetArticles());
     }
   }
