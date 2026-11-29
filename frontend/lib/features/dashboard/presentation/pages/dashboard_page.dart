@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:news_app_clean_architecture/core/navigation/route_names.dart';
 import 'package:news_app_clean_architecture/core/widgets/app_section_scaffold.dart';
+import 'package:news_app_clean_architecture/core/widgets/module_icons.dart';
 import 'package:news_app_clean_architecture/features/truco/presentation/truco_route_names.dart';
 
 class DashboardPage extends StatelessWidget {
@@ -85,28 +86,28 @@ class DashboardPage extends StatelessWidget {
                         runSpacing: 12,
                         children: [
                           _DashboardChip(
-                            icon: Icons.article_outlined,
+                            icon: const Icon(Icons.article_outlined),
                             label: 'Noticias',
                             onTap: () => Navigator.of(context)
-                                .pushReplacementNamed(AppRouteNames.news),
+                                .pushNamed(AppRouteNames.news),
                           ),
                           _DashboardChip(
-                            icon: Icons.games,
+                            icon: const ModuleIcon(ModuleIconKind.spade),
                             label: 'La Loba',
                             onTap: () => Navigator.of(context)
-                                .pushReplacementNamed(AppRouteNames.laLoba),
+                                .pushNamed(AppRouteNames.laLoba),
                           ),
                           _DashboardChip(
-                            icon: Icons.sports_score,
+                            icon: const ModuleIcon(ModuleIconKind.dartboard),
                             label: 'Dardos',
                             onTap: () => Navigator.of(context)
-                                .pushReplacementNamed(AppRouteNames.dardos),
+                                .pushNamed(AppRouteNames.dardos),
                           ),
                           _DashboardChip(
-                            icon: Icons.style,
+                            icon: const ModuleIcon(ModuleIconKind.swordAce),
                             label: 'Truco',
                             onTap: () => Navigator.of(context)
-                                .pushReplacementNamed(TrucoRouteNames.truco),
+                                .pushNamed(TrucoRouteNames.truco),
                           ),
                         ],
                       ),
@@ -123,7 +124,7 @@ class DashboardPage extends StatelessWidget {
 }
 
 class _DashboardChip extends StatelessWidget {
-  final IconData icon;
+  final Widget icon;
   final String label;
   final VoidCallback onTap;
 
@@ -147,7 +148,13 @@ class _DashboardChip extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 18, color: Theme.of(context).primaryColor),
+            IconTheme(
+              data: IconThemeData(
+                size: 18,
+                color: Theme.of(context).primaryColor,
+              ),
+              child: icon,
+            ),
             const SizedBox(width: 6),
             Text(
               label,

@@ -101,6 +101,7 @@ class _CreateEditArticlePageState extends State<CreateEditArticlePage> {
           child: AppSectionScaffold(
             title: state.isEditMode ? 'Editar nota' : 'Crear nota',
             currentRouteName: AppRouteNames.createArticle,
+            showSectionNav: !state.isEditMode,
             onWillLeaveSection: () => _confirmDiscardIfNeeded(context, state),
             body: isLoading
                 ? const Center(child: CircularProgressIndicator())

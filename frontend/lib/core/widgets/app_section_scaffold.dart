@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:news_app_clean_architecture/core/navigation/auth_redirect.dart';
 import 'package:news_app_clean_architecture/core/navigation/route_names.dart';
 import 'package:news_app_clean_architecture/core/widgets/app_dialogs.dart';
+import 'package:news_app_clean_architecture/core/widgets/module_icons.dart';
 import 'package:news_app_clean_architecture/features/auth/presentation/bloc/auth_cubit.dart';
 import 'package:news_app_clean_architecture/features/auth/presentation/bloc/auth_state.dart';
 import 'package:news_app_clean_architecture/features/truco/presentation/truco_route_names.dart';
@@ -19,6 +20,18 @@ class AppSectionScaffold extends StatelessWidget {
   final Object? redirectRouteName;
   final Future<bool> Function()? onWillLeaveSection;
 
+  /// Shows the Noticias bottom bar on the news routes (off while editing a
+  /// note, which is not one of its tabs).
+  final bool showSectionNav;
+
+  /// Routes of the Noticias module, in bottom bar order.
+  static const newsSectionRoutes = [
+    AppRouteNames.news,
+    AppRouteNames.createArticle,
+    AppRouteNames.myNotes,
+    AppRouteNames.myFavorites,
+  ];
+
   const AppSectionScaffold({
     super.key,
     required this.title,
@@ -29,24 +42,121 @@ class AppSectionScaffold extends StatelessWidget {
     this.drawerVariant = AppSectionDrawerVariant.full,
     this.redirectRouteName,
     this.onWillLeaveSection,
+    this.showSectionNav = true,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(title, style: const TextStyle(color: Colors.black)),
-        actions: actions,
+    final navigator = Navigator.of(context);
+    // A section opened as the first route (nothing below it) must go back
+    // to Inicio instead of closing the app.
+    final backGoesHome =
+        currentRouteName != AppRouteNames.dashboard && !navigator.canPop();
+    final showNewsNav =
+        showSectionNav && newsSectionRoutes.contains(currentRouteName);
+
+    return PopScope(
+      canPop: !backGoesHome,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop || !backGoesHome) return;
+        navigator.pushReplacementNamed(AppRouteNames.dashboard);
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(title, style: const TextStyle(color: Colors.black)),
+          actions: actions,
+        ),
+        drawer: _AppSectionDrawer(
+          navigationContext: context,
+          currentRouteName: currentRouteName,
+          drawerVariant: drawerVariant,
+          redirectRouteName: redirectRouteName,
+          onWillLeaveSection: onWillLeaveSection,
+        ),
+        body: body,
+        floatingActionButton: floatingActionButton,
+        bottomNavigationBar: showNewsNav
+            ? _NewsSectionNavBar(
+                currentRouteName: currentRouteName,
+                onWillLeaveSection: onWillLeaveSection,
+              )
+            : null,
       ),
-      drawer: _AppSectionDrawer(
+    );
+  }
+}
+
+/// Bottom bar of the Noticias module: Noticias, Crear noticia, Mis notas and
+/// Mis favoritos. Switching tabs replaces the current page, so back still
+/// returns to Inicio.
+class _NewsSectionNavBar extends StatelessWidget {
+  final String currentRouteName;
+  final Future<bool> Function()? onWillLeaveSection;
+
+  const _NewsSectionNavBar({
+    required this.currentRouteName,
+    required this.onWillLeaveSection,
+  });
+
+  static const _labels = [
+    'Noticias',
+    'Crear noticia',
+    'Mis notas',
+    'Mis favoritos',
+  ];
+
+  Future<void> _onTap(BuildContext context, int index) async {
+    final routeName = AppSectionScaffold.newsSectionRoutes[index];
+    if (routeName == currentRouteName) return;
+
+    final leave = onWillLeaveSection;
+    if (leave != null && !await leave()) return;
+    if (!context.mounted) return;
+
+    final isProtected = routeName != AppRouteNames.news;
+    final isAuthenticated =
+        context.read<AuthCubit>().state is AuthAuthenticated;
+    if (isProtected && !isAuthenticated) {
+      await navigateToProtectedRoute(
+        context,
         navigationContext: context,
         currentRouteName: currentRouteName,
-        drawerVariant: drawerVariant,
-        redirectRouteName: redirectRouteName,
-        onWillLeaveSection: onWillLeaveSection,
-      ),
-      body: body,
-      floatingActionButton: floatingActionButton,
+        routeName: routeName,
+        label: _labels[index],
+      );
+      return;
+    }
+    Navigator.of(context).pushReplacementNamed(routeName);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final index = AppSectionScaffold.newsSectionRoutes.indexOf(
+      currentRouteName,
+    );
+    return BottomNavigationBar(
+      key: const ValueKey('news-section-nav'),
+      currentIndex: index < 0 ? 0 : index,
+      type: BottomNavigationBarType.fixed,
+      onTap: (tapped) => _onTap(context, tapped),
+      items: const [
+        BottomNavigationBarItem(
+          icon: Icon(Icons.article_outlined),
+          label: 'Noticias',
+        ),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.add_circle_outline),
+          label: 'Crear noticia',
+        ),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.edit_note),
+          label: 'Mis notas',
+        ),
+        BottomNavigationBarItem(
+          icon: Icon(Icons.favorite_outline),
+          label: 'Mis favoritos',
+        ),
+      ],
     );
   }
 }
@@ -108,19 +218,33 @@ class _AppSectionDrawer extends StatelessWidget {
             ),
           ),
           _DrawerRouteTile(
-            icon: Icons.home,
+            icon: const Icon(Icons.home),
             label: 'Inicio',
-            onTap: () =>
-                _navigateToRoute(context, routeName: AppRouteNames.dashboard),
+            onTap: () => _openSection(context, AppRouteNames.dashboard),
           ),
           _DrawerRouteTile(
-            icon: Icons.article_outlined,
+            icon: const Icon(Icons.article_outlined),
             label: 'Noticias',
-            onTap: () =>
-                _navigateToRoute(context, routeName: AppRouteNames.news),
+            onTap: () => _openSection(context, AppRouteNames.news),
           ),
           _DrawerRouteTile(
-            icon: Icons.person,
+            icon: const ModuleIcon(ModuleIconKind.spade),
+            label: 'La Loba',
+            onTap: () => _openSection(context, AppRouteNames.laLoba),
+          ),
+          _DrawerRouteTile(
+            icon: const ModuleIcon(ModuleIconKind.dartboard),
+            label: 'Dardos',
+            onTap: () => _openSection(context, AppRouteNames.dardos),
+          ),
+          _DrawerRouteTile(
+            icon: const ModuleIcon(ModuleIconKind.swordAce),
+            label: 'Truco',
+            onTap: () => _openSection(context, TrucoRouteNames.truco),
+          ),
+          const Divider(),
+          _DrawerRouteTile(
+            icon: const Icon(Icons.person),
             label: 'Mi perfil',
             onTap: () => _navigateToProtectedRoute(
               context,
@@ -128,67 +252,15 @@ class _AppSectionDrawer extends StatelessWidget {
               label: 'Mi perfil',
             ),
           ),
-          _DrawerRouteTile(
-            icon: Icons.add_circle_outline,
-            label: 'Crear noticia',
-            onTap: () => _navigateToProtectedRoute(
-              context,
-              routeName: AppRouteNames.createArticle,
-              label: 'Crear noticia',
-            ),
-          ),
-          _DrawerRouteTile(
-            icon: Icons.article_outlined,
-            label: 'Mis notas',
-            onTap: () => _navigateToProtectedRoute(
-              context,
-              routeName: AppRouteNames.myNotes,
-              label: 'Mis notas',
-            ),
-          ),
-          _DrawerRouteTile(
-            icon: Icons.favorite_outline,
-            label: 'Mis favoritos',
-            onTap: () => _navigateToProtectedRoute(
-              context,
-              routeName: AppRouteNames.myFavorites,
-              label: 'Mis favoritos',
-            ),
-          ),
-          _DrawerRouteTile(
-            icon: Icons.games,
-            label: 'La Loba',
-            onTap: () => _navigateToRoute(
-              context,
-              routeName: AppRouteNames.laLoba,
-            ),
-          ),
-          _DrawerRouteTile(
-            icon: Icons.sports_score,
-            label: 'Dardos',
-            onTap: () => _navigateToRoute(
-              context,
-              routeName: AppRouteNames.dardos,
-            ),
-          ),
-          _DrawerRouteTile(
-            icon: Icons.style,
-            label: 'Truco',
-            onTap: () => _navigateToRoute(
-              context,
-              routeName: TrucoRouteNames.truco,
-            ),
-          ),
-          const Divider(),
           if (drawerVariant == AppSectionDrawerVariant.full && isAuthenticated)
             _DrawerRouteTile(
-              icon: Icons.logout,
+              icon: const Icon(Icons.logout),
               label: 'Cerrar sesión',
               onTap: () => _onLogoutTapped(context),
             )
           else if (drawerVariant == AppSectionDrawerVariant.full) ...[
             _DrawerRouteTile(
-              icon: Icons.person_add_alt,
+              icon: const Icon(Icons.person_add_alt),
               label: 'Crear cuenta',
               onTap: () => _navigateToRoute(
                 context,
@@ -197,7 +269,7 @@ class _AppSectionDrawer extends StatelessWidget {
               ),
             ),
             _DrawerRouteTile(
-              icon: Icons.login,
+              icon: const Icon(Icons.login),
               label: 'Iniciar sesión',
               onTap: () => _navigateToRoute(
                 context,
@@ -207,7 +279,7 @@ class _AppSectionDrawer extends StatelessWidget {
             ),
           ] else if (currentRouteName == AppRouteNames.login)
             _DrawerRouteTile(
-              icon: Icons.person_add_alt,
+              icon: const Icon(Icons.person_add_alt),
               label: 'Crear cuenta',
               onTap: () => _navigateToRoute(
                 context,
@@ -218,7 +290,7 @@ class _AppSectionDrawer extends StatelessWidget {
             )
           else
             _DrawerRouteTile(
-              icon: Icons.login,
+              icon: const Icon(Icons.login),
               label: 'Iniciar sesión',
               onTap: () => _navigateToRoute(
                 context,
@@ -252,6 +324,28 @@ class _AppSectionDrawer extends StatelessWidget {
       label: label,
       closeCurrentDrawer: true,
       redirectArguments: null,
+    );
+  }
+
+  /// Opens a top-level section on top of Inicio, so the back button always
+  /// returns to Inicio (never stacks sections or closes the app).
+  Future<void> _openSection(BuildContext context, String routeName) async {
+    Navigator.of(context).pop();
+    if (currentRouteName == routeName) return;
+
+    final shouldLeave = await _confirmLeaveSectionIfNeeded(
+      routeName: routeName,
+    );
+    if (!shouldLeave || !navigationContext.mounted) return;
+
+    final navigator = Navigator.of(navigationContext);
+    if (routeName == AppRouteNames.dashboard) {
+      navigator.pushNamedAndRemoveUntil(routeName, (_) => false);
+      return;
+    }
+    navigator.pushNamedAndRemoveUntil(
+      routeName,
+      (route) => route.settings.name == AppRouteNames.dashboard,
     );
   }
 
@@ -337,7 +431,7 @@ class _AppSectionDrawer extends StatelessWidget {
 }
 
 class _DrawerRouteTile extends StatelessWidget {
-  final IconData icon;
+  final Widget icon;
   final String label;
   final VoidCallback onTap;
 
@@ -349,6 +443,6 @@ class _DrawerRouteTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(leading: Icon(icon), title: Text(label), onTap: onTap);
+    return ListTile(leading: icon, title: Text(label), onTap: onTap);
   }
 }
