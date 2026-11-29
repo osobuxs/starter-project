@@ -13,21 +13,25 @@ class FetchTrucoParticipantsEvent extends TrucoParticipantEvent {
 
 class CreateTrucoParticipantEvent extends TrucoParticipantEvent {
   final String name;
+  final String? email;
 
-  const CreateTrucoParticipantEvent(this.name);
+  const CreateTrucoParticipantEvent(this.name, {this.email});
 
   @override
-  List<Object?> get props => [name];
+  List<Object?> get props => [name, email];
 }
 
 class UpdateTrucoParticipantEvent extends TrucoParticipantEvent {
   final String id;
   final String name;
 
-  const UpdateTrucoParticipantEvent(this.id, this.name);
+  /// Null or blank clears the email.
+  final String? email;
+
+  const UpdateTrucoParticipantEvent(this.id, this.name, {this.email});
 
   @override
-  List<Object?> get props => [id, name];
+  List<Object?> get props => [id, name, email];
 }
 
 class DeleteTrucoParticipantEvent extends TrucoParticipantEvent {

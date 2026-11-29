@@ -45,12 +45,22 @@ void main() {
 
     await tester.tap(find.text('Agregar jugador'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), 'Beto');
+    await tester.enterText(
+      find.byKey(const ValueKey('truco-player-name')),
+      'Beto',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('truco-player-email')),
+      ' beto@mail.com ',
+    );
     await tester.tap(find.text('Guardar'));
     await tester.pumpAndSettle();
 
     expect(repository.players.map((p) => p.name), ['Ana', 'Beto']);
+    // The email is optional and stored trimmed.
+    expect(repository.players.last.email, 'beto@mail.com');
     expect(find.text('Beto'), findsOneWidget);
+    expect(find.textContaining('beto@mail.com'), findsOneWidget);
     expect(find.text('Jugador agregado'), findsOneWidget);
   });
 }

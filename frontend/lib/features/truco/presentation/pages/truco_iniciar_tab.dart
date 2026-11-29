@@ -7,7 +7,8 @@ import 'package:news_app_clean_architecture/features/truco/presentation/bloc/tru
 import 'package:news_app_clean_architecture/features/truco/presentation/truco_route_names.dart';
 import 'package:news_app_clean_architecture/features/truco/presentation/widgets/truco_game_tile.dart';
 
-/// Games in progress, plus "new game" for the admin.
+/// Every game, newest first (in progress and finished, like La Loba),
+/// plus "new game" for the admin.
 class TrucoIniciarTab extends StatelessWidget {
   const TrucoIniciarTab({super.key});
 
@@ -17,7 +18,8 @@ class TrucoIniciarTab extends StatelessWidget {
 
     return BlocBuilder<TrucoMultiGameBloc, TrucoMultiGameState>(
       builder: (context, state) {
-        final games = state.playingGames;
+        final games = [...state.allGames]
+          ..sort((a, b) => b.date.compareTo(a.date));
         Widget body;
         if (state.status == TrucoMultiGameStatus.loading && games.isEmpty) {
           body = const Center(child: CircularProgressIndicator());
@@ -29,7 +31,7 @@ class TrucoIniciarTab extends StatelessWidget {
                 Icon(Icons.style, size: 64, color: Colors.grey),
                 SizedBox(height: 16),
                 Text(
-                  'No hay partidas en juego',
+                  'Todavía no hay partidas',
                   style: TextStyle(fontSize: 18, color: Colors.grey),
                 ),
               ],

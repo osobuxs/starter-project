@@ -39,12 +39,87 @@ class TrucoCreateGameCubit extends Cubit<TrucoCreateGameState> {
     ));
   }
 
+  /// Loads a finished game's setup to play it again: same name, mode,
+  /// target, teams and seats. The deck goes to whoever would deal next.
+  void applyPreset(TrucoGame game) {
+    final size = game.mode.playersPerTeam;
+    List<String?> slots(TrucoTeam team) => [
+          for (var i = 0; i < size; i++)
+            i < team.playerIds.length ? team.playerIds[i] : null,
+        ];
+    emit(state.copyWith(
+      status: TrucoCreateGameStatus.editing,
+      name: game.name,
+      mode: game.mode,
+      targetScore: game.targetScore,
+      teamA: game.teamA,
+      teamB: game.teamB,
+      slotsA: slots(game.teamA),
+      slotsB: slots(game.teamB),
+      preferredDealerId: game.currentDealerId,
+      clearError: true,
+    ));
+  }
+
   void selectMode(TrucoMode mode) {
     final size = mode.playersPerTeam;
-    emit(_editing(
+    List<String?> resize(TrucoTeamSide side) {
+      final current = state.slotsOf(side);
+      return [
+        for (var i = 0; i < size; i++) i < current.length ? current[i] : null,
+      ];
+    }
+
+    _emitSlots(resize(TrucoTeamSide.a), resize(TrucoTeamSide.b), mode: mode);
+  }
+
+  /// Seats [playerId] in slot [index] of [side] (null empties the seat). A
+  /// player already seated elsewhere moves here.
+  void assignSlot(TrucoTeamSide side, int index, String? playerId) {
+    final slotsA = state.slotsOf(TrucoTeamSide.a);
+    final slotsB = state.slotsOf(TrucoTeamSide.b);
+    final target = side == TrucoTeamSide.a ? slotsA : slotsB;
+    if (index < 0 || index >= target.length) return;
+
+    if (playerId != null) {
+      for (final slots in [slotsA, slotsB]) {
+        for (var i = 0; i < slots.length; i++) {
+          if (slots[i] == playerId) slots[i] = null;
+        }
+      }
+    }
+    target[index] = playerId;
+    _emitSlots(slotsA, slotsB);
+  }
+
+  /// Moves a seat within its team (drag and drop), keeping empty seats.
+  void reorderSlot(TrucoTeamSide side, int oldIndex, int newIndex) {
+    final slots = state.slotsOf(side);
+    if (oldIndex < 0 || oldIndex >= slots.length) return;
+    final moved = slots.removeAt(oldIndex);
+    slots.insert(newIndex.clamp(0, slots.length), moved);
+    side == TrucoTeamSide.a
+        ? _emitSlots(slots, state.slotsOf(TrucoTeamSide.b))
+        : _emitSlots(state.slotsOf(TrucoTeamSide.a), slots);
+  }
+
+  void _emitSlots(
+    List<String?> slotsA,
+    List<String?> slotsB, {
+    TrucoMode? mode,
+  }) {
+    List<String> seated(List<String?> slots) => [
+          for (final id in slots)
+            if (id != null) id
+        ];
+    emit(state.copyWith(
+      status: TrucoCreateGameStatus.editing,
       mode: mode,
-      teamA: _trim(state.teamA, size),
-      teamB: _trim(state.teamB, size),
+      slotsA: slotsA,
+      slotsB: slotsB,
+      teamA: state.teamA.copyWith(playerIds: seated(slotsA)),
+      teamB: state.teamB.copyWith(playerIds: seated(slotsB)),
+      clearError: true,
     ));
   }
 
@@ -60,37 +135,20 @@ class TrucoCreateGameCubit extends Cubit<TrucoCreateGameState> {
   /// Adds the player to [side] (moving them out of the other team) or
   /// removes them if they already sit there. Ignored when the team is full.
   void togglePlayer(TrucoTeamSide side, String playerId) {
-    final team = state.teamOf(side);
-    if (team.playerIds.contains(playerId)) {
-      emit(_withTeam(
-        side,
-        team.copyWith(
-          playerIds: team.playerIds.where((id) => id != playerId).toList(),
-        ),
-      ));
+    final slots = state.slotsOf(side);
+    final seatedAt = slots.indexOf(playerId);
+    if (seatedAt >= 0) {
+      assignSlot(side, seatedAt, null);
       return;
     }
-    if (team.playerIds.length >= state.mode.playersPerTeam) return;
-
-    final other = state.teamOf(side.other);
-    final updatedOther = other.copyWith(
-      playerIds: other.playerIds.where((id) => id != playerId).toList(),
-    );
-    final updated = team.copyWith(playerIds: [...team.playerIds, playerId]);
-    emit(side == TrucoTeamSide.a
-        ? _editing(teamA: updated, teamB: updatedOther)
-        : _editing(teamA: updatedOther, teamB: updated));
+    final free = slots.indexOf(null);
+    if (free < 0) return;
+    assignSlot(side, free, playerId);
   }
 
   /// Reorders a team so its seats match how the players actually sit.
-  void movePlayer(TrucoTeamSide side, int oldIndex, int newIndex) {
-    final ids = [...state.teamOf(side).playerIds];
-    if (oldIndex < 0 || oldIndex >= ids.length) return;
-    final target = newIndex.clamp(0, ids.length - 1);
-    final moved = ids.removeAt(oldIndex);
-    ids.insert(target, moved);
-    emit(_withTeam(side, state.teamOf(side).copyWith(playerIds: ids)));
-  }
+  void movePlayer(TrucoTeamSide side, int oldIndex, int newIndex) =>
+      reorderSlot(side, oldIndex, newIndex);
 
   Future<void> submit() async {
     final error = state.validationError;
@@ -147,10 +205,5 @@ class TrucoCreateGameCubit extends Cubit<TrucoCreateGameState> {
       teamB: teamB,
       clearError: true,
     );
-  }
-
-  TrucoTeam _trim(TrucoTeam team, int size) {
-    if (team.playerIds.length <= size) return team;
-    return team.copyWith(playerIds: team.playerIds.take(size).toList());
   }
 }

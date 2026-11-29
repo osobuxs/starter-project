@@ -187,4 +187,41 @@ void main() {
           .having((s) => s.teamA.playerIds, 'team A', ['a1']),
     ],
   );
+
+  test('a seat dropdown moves a player seated elsewhere and keeps gaps', () {
+    final cubit = build()
+      ..assignSlot(TrucoTeamSide.a, 1, 'p1')
+      ..assignSlot(TrucoTeamSide.b, 0, 'p1');
+
+    expect(cubit.state.slotsOf(TrucoTeamSide.a), [null, null]);
+    expect(cubit.state.slotsOf(TrucoTeamSide.b), ['p1', null]);
+    expect(cubit.state.teamB.playerIds, ['p1']);
+
+    cubit.reorderSlot(TrucoTeamSide.b, 0, 1);
+    expect(cubit.state.slotsOf(TrucoTeamSide.b), [null, 'p1']);
+  });
+
+  test('play again loads the finished game setup', () {
+    const finished = TrucoGame(
+      id: 'old',
+      name: 'Final',
+      mode: TrucoMode.oneVsOne,
+      targetScore: 18,
+      teamA: TrucoTeam(name: 'Los de acá', playerIds: ['a1']),
+      teamB: TrucoTeam(name: 'Visita', playerIds: ['b1']),
+      seatingOrder: ['a1', 'b1'],
+      currentDealerId: 'b1',
+      date: 1,
+      status: TrucoGameStatus.finished,
+    );
+    final cubit = build()..applyPreset(finished);
+
+    expect(cubit.state.name, 'Final');
+    expect(cubit.state.mode, TrucoMode.oneVsOne);
+    expect(cubit.state.targetScore, 18);
+    expect(cubit.state.teamA, finished.teamA);
+    expect(cubit.state.teamB, finished.teamB);
+    expect(cubit.state.firstDealerId, 'b1');
+    expect(cubit.state.validationError, isNull);
+  });
 }

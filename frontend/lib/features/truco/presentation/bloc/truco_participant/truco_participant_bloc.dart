@@ -66,7 +66,10 @@ class TrucoParticipantBloc
       status: TrucoParticipantStatus.loading,
       clearError: true,
     ));
-    final result = await _repository.createParticipant(name);
+    final result = await _repository.createParticipant(
+      name,
+      email: _cleanEmail(event.email),
+    );
     if (result is DataSuccess) {
       final updated = [...state.participants, result.data!]
         ..sort((a, b) => a.name.compareTo(b.name));
@@ -97,7 +100,11 @@ class TrucoParticipantBloc
       status: TrucoParticipantStatus.loading,
       clearError: true,
     ));
-    final result = await _repository.updateParticipant(event.id, name: name);
+    final result = await _repository.updateParticipant(
+      event.id,
+      name: name,
+      email: _cleanEmail(event.email),
+    );
     if (result is DataSuccess) {
       emit(state.copyWith(
         status: TrucoParticipantStatus.updated,
@@ -108,6 +115,11 @@ class TrucoParticipantBloc
     } else {
       _emitError(emit, result, 'No se pudo actualizar el jugador');
     }
+  }
+
+  String? _cleanEmail(String? email) {
+    final trimmed = email?.trim();
+    return trimmed == null || trimmed.isEmpty ? null : trimmed;
   }
 
   Future<void> _onDelete(

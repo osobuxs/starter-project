@@ -1,5 +1,6 @@
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:news_app_clean_architecture/core/resources/data_state.dart';
 import 'package:news_app_clean_architecture/features/truco/domain/entities/truco_game.dart';
 import 'package:news_app_clean_architecture/features/truco/domain/entities/truco_team.dart';
 import 'package:news_app_clean_architecture/features/truco/presentation/bloc/truco_multi_game/truco_multi_game_bloc.dart';
@@ -36,6 +37,31 @@ void main() {
         status: TrucoMultiGameStatus.loaded,
         playingGames: [_game('g3'), _game('g1')],
         finishedGames: [_game('g2', finished: true)],
+      ),
+    ],
+  );
+
+  blocTest<TrucoMultiGameBloc, TrucoMultiGameState>(
+    'follows the realtime list: a game finished elsewhere moves on its own',
+    build: () => TrucoMultiGameBloc(repository),
+    act: (bloc) async {
+      bloc.add(const LoadTrucoGamesEvent());
+      await Future<void>.delayed(Duration.zero);
+      repository.remoteGames.add(DataSuccess([
+        _game('g3', finished: true),
+        _game('g2', finished: true),
+        _game('g1'),
+      ]));
+    },
+    skip: 2,
+    expect: () => [
+      TrucoMultiGameState(
+        status: TrucoMultiGameStatus.loaded,
+        playingGames: [_game('g1')],
+        finishedGames: [
+          _game('g3', finished: true),
+          _game('g2', finished: true)
+        ],
       ),
     ],
   );

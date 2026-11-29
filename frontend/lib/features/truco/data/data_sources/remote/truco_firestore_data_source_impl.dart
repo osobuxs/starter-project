@@ -130,6 +130,19 @@ class TrucoFirestoreDataSourceImpl implements TrucoFirestoreDataSource {
   }
 
   @override
+  Stream<List<TrucoGame>> watchGames() {
+    return _games.orderBy('date', descending: true).snapshots().map(
+          (snapshot) => snapshot.docs
+              .map((doc) => TrucoGameModel.fromFirestore(
+                    doc.id,
+                    doc.data(),
+                    const [],
+                  ))
+              .toList(),
+        );
+  }
+
+  @override
   Future<void> commitHand(TrucoHandCommit commit) async {
     final gameRef = _games.doc(commit.gameId);
     final handRef = gameRef
@@ -208,9 +221,12 @@ class TrucoFirestoreDataSourceImpl implements TrucoFirestoreDataSource {
   }
 
   @override
-  Future<TrucoParticipant> createParticipant(String name) async {
+  Future<TrucoParticipant> createParticipant(
+    String name, {
+    String? email,
+  }) async {
     final ref = _participants.doc();
-    final participant = TrucoParticipant(id: ref.id, name: name);
+    final participant = TrucoParticipant(id: ref.id, name: name, email: email);
     await ref.set(TrucoParticipantModel.toJson(participant));
     return participant;
   }
@@ -219,9 +235,11 @@ class TrucoFirestoreDataSourceImpl implements TrucoFirestoreDataSource {
   Future<TrucoParticipant> updateParticipant(
     String id, {
     required String name,
+    String? email,
   }) async {
     final ref = _participants.doc(id);
-    await ref.update({'name': name});
+    // A null email clears it.
+    await ref.update({'name': name, 'email': email});
     final snapshot = await ref.get();
     return TrucoParticipantModel.fromFirestore(id, snapshot.data() ?? {});
   }

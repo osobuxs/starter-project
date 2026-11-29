@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:news_app_clean_architecture/core/celebration/fireworks_overlay.dart';
+import 'package:news_app_clean_architecture/core/celebration/winner_celebration.dart';
 import 'package:news_app_clean_architecture/features/truco/domain/entities/truco_game.dart';
 import 'package:news_app_clean_architecture/features/truco/domain/entities/truco_hand.dart';
 import 'package:news_app_clean_architecture/features/truco/domain/entities/truco_team.dart';
@@ -7,6 +9,8 @@ import 'package:news_app_clean_architecture/features/truco/presentation/bloc/tru
 import 'package:news_app_clean_architecture/features/truco/presentation/bloc/truco_game/truco_game_event.dart';
 import 'package:news_app_clean_architecture/features/truco/presentation/bloc/truco_game/truco_game_state.dart';
 import 'package:news_app_clean_architecture/features/truco/presentation/bloc/truco_participant/truco_participant_bloc.dart';
+import 'package:news_app_clean_architecture/features/truco/presentation/bloc/truco_participant/truco_participant_state.dart';
+import 'package:news_app_clean_architecture/features/truco/presentation/truco_route_names.dart';
 import 'package:news_app_clean_architecture/features/truco/presentation/widgets/truco_board.dart';
 import 'package:news_app_clean_architecture/features/truco/presentation/widgets/truco_table_view.dart';
 
@@ -15,17 +19,66 @@ import 'package:news_app_clean_architecture/features/truco/presentation/widgets/
 /// +/- buttons; everyone else sees the board update in real time. Finished
 /// games are shown read-only (the admin can still correct the finishing
 /// hand for a few minutes).
-class TrucoGamePlayPage extends StatelessWidget {
+///
+/// When a game ends while the board is open it celebrates once (applause,
+/// "¡Felicidades ganador, [team]!" and fireworks) and offers "Volver a
+/// jugar" with the same setup. Reopening a finished game stays quiet.
+class TrucoGamePlayPage extends StatefulWidget {
   final String gameId;
 
   /// Clock used to decide whether the last hand is still correctable.
   final DateTime Function() now;
 
+  /// Defaults to applause + the phone's text-to-speech.
+  final WinnerCelebration? celebration;
+
   const TrucoGamePlayPage({
     super.key,
     required this.gameId,
     this.now = DateTime.now,
+    this.celebration,
   });
+
+  @override
+  State<TrucoGamePlayPage> createState() => _TrucoGamePlayPageState();
+}
+
+class _TrucoGamePlayPageState extends State<TrucoGamePlayPage> {
+  WinnerCelebration? _celebration;
+
+  /// The game ended while this board was open.
+  bool _finishedHere = false;
+  bool _showFireworks = false;
+
+  DateTime Function() get now => widget.now;
+
+  @override
+  void dispose() {
+    if (widget.celebration == null) _celebration?.dispose();
+    super.dispose();
+  }
+
+  void _celebrate(TrucoGame game) {
+    final winner = game.winner;
+    if (_finishedHere || winner == null) return;
+    setState(() {
+      _finishedHere = true;
+      _showFireworks = true;
+    });
+    final celebration =
+        _celebration ??= widget.celebration ?? AudioWinnerCelebration();
+    celebration.celebrate(game.teamOf(winner).name);
+    Future<void>.delayed(FireworksOverlay.duration, () {
+      if (mounted) setState(() => _showFireworks = false);
+    });
+  }
+
+  void _playAgain(TrucoGame game) {
+    Navigator.of(context).pushReplacementNamed(
+      TrucoRouteNames.create,
+      arguments: game,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -35,6 +88,12 @@ class TrucoGamePlayPage extends StatelessWidget {
           ScaffoldMessenger.of(context)
             ..hideCurrentSnackBar()
             ..showSnackBar(SnackBar(content: Text(state.error!)));
+        }
+        final game = state.game;
+        if (state.status == TrucoGameBlocStatus.gameFinished &&
+            game != null &&
+            game.isFinished) {
+          _celebrate(game);
         }
       },
       builder: (context, state) {
@@ -63,40 +122,65 @@ class TrucoGamePlayPage extends StatelessWidget {
               ? state.status == TrucoGameBlocStatus.error
                   ? const Center(child: Text('No se pudo cargar la partida'))
                   : const Center(child: CircularProgressIndicator())
-              : ListView(
-                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 32),
+              : Stack(
                   children: [
-                    if (state.isEditingHand)
-                      _EditingBanner(
-                        handNumber: state.editingHandNumber!,
-                        onCancel: () => context
-                            .read<TrucoGameBloc>()
-                            .add(const CancelEditLastTrucoHandEvent()),
+                    _board(context, game, state, participantState, isAdmin),
+                    if (_showFireworks)
+                      const Positioned.fill(
+                        child: FireworksOverlay(
+                          key: ValueKey('truco-winner-fireworks'),
+                        ),
                       ),
-                    if (game.isFinished) _WinnerBanner(game: game),
-                    TrucoTableView(
-                      seats: _tableSeats(game, participantState.namesById),
-                    ),
-                    const SizedBox(height: 12),
-                    TrucoBoard(
-                      game: game,
-                      namesById: participantState.namesById,
-                    ),
-                    const SizedBox(height: 16),
-                    if (isAdmin && !game.isFinished)
-                      _HandEntry(game: game, state: state)
-                    else if (!isAdmin)
-                      const Text(
-                        'Modo lectura: solo el administrador puede cargar puntos.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: Colors.grey),
-                      ),
-                    const SizedBox(height: 16),
-                    _HandHistory(game: game),
                   ],
                 ),
         );
       },
+    );
+  }
+
+  Widget _board(
+    BuildContext context,
+    TrucoGame game,
+    TrucoGameState state,
+    TrucoParticipantState participantState,
+    bool isAdmin,
+  ) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 32),
+      children: [
+        if (state.isEditingHand)
+          _EditingBanner(
+            handNumber: state.editingHandNumber!,
+            onCancel: () => context
+                .read<TrucoGameBloc>()
+                .add(const CancelEditLastTrucoHandEvent()),
+          ),
+        if (game.isFinished)
+          _WinnerBanner(
+            game: game,
+            onPlayAgain:
+                isAdmin && _finishedHere ? () => _playAgain(game) : null,
+          ),
+        TrucoTableView(
+          seats: _tableSeats(game, participantState.namesById),
+        ),
+        const SizedBox(height: 12),
+        TrucoBoard(
+          game: game,
+          namesById: participantState.namesById,
+        ),
+        const SizedBox(height: 16),
+        if (isAdmin && !game.isFinished)
+          _HandEntry(game: game, state: state)
+        else if (!isAdmin)
+          const Text(
+            'Modo lectura: solo el administrador puede cargar puntos.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Colors.grey),
+          ),
+        const SizedBox(height: 16),
+        _HandHistory(game: game),
+      ],
     );
   }
 }
@@ -344,7 +428,10 @@ class _HandHistory extends StatelessWidget {
 class _WinnerBanner extends StatelessWidget {
   final TrucoGame game;
 
-  const _WinnerBanner({required this.game});
+  /// Shown only right after the game ended on this board.
+  final VoidCallback? onPlayAgain;
+
+  const _WinnerBanner({required this.game, this.onPlayAgain});
 
   @override
   Widget build(BuildContext context) {
@@ -357,19 +444,33 @@ class _WinnerBanner extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: const Color(0xFFFFE082)),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Icon(Icons.emoji_events, color: Color(0xFFF9A825)),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              winner == null
-                  ? 'Partida terminada'
-                  : 'Ganó ${game.teamOf(winner).name} '
-                      '(${game.scoreA} – ${game.scoreB})',
-              style: const TextStyle(fontWeight: FontWeight.w700),
-            ),
+          Row(
+            children: [
+              const Icon(Icons.emoji_events, color: Color(0xFFF9A825)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  winner == null
+                      ? 'Partida terminada'
+                      : 'Ganó ${game.teamOf(winner).name} '
+                          '(${game.scoreA} – ${game.scoreB})',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+            ],
           ),
+          if (onPlayAgain != null) ...[
+            const SizedBox(height: 8),
+            ElevatedButton.icon(
+              key: const ValueKey('truco-play-again'),
+              onPressed: onPlayAgain,
+              icon: const Icon(Icons.replay),
+              label: const Text('Volver a jugar misma partida'),
+            ),
+          ],
         ],
       ),
     );

@@ -99,26 +99,29 @@ class TrucoCreateGamePage extends StatelessWidget {
                   ),
                 ),
               const SizedBox(height: 8),
-              const _SectionTitle('Jugadores'),
-              _PlayerPicker(
-                state: state,
-                participantState: participantState,
-              ),
+              const _SectionTitle('Jugadores y ubicación en la mesa'),
+              if (participantState.status == TrucoParticipantStatus.loading &&
+                  participantState.participants.isEmpty)
+                const Center(child: CircularProgressIndicator())
+              else if (participantState.participants.isEmpty)
+                const Text(
+                  'No hay jugadores registrados. Agréguelos desde la pestaña '
+                  'Jugadores.',
+                  style: TextStyle(color: Colors.grey),
+                )
+              else
+                for (final side in TrucoTeamSide.values)
+                  _TeamSlotsCard(
+                    key: ValueKey('team-card-${side.key}'),
+                    side: side,
+                    state: state,
+                    players: participantState.participants,
+                  ),
+              const SizedBox(height: 8),
+              TrucoTableView(seats: _previewSeats(state, names)),
               const SizedBox(height: 16),
               const _SectionTitle('Quién reparte primero'),
               _DealerPicker(state: state, namesById: names),
-              const SizedBox(height: 16),
-              const _SectionTitle('Ubicación en la mesa'),
-              for (final side in TrucoTeamSide.values)
-                _TeamSeatsCard(
-                  key: ValueKey('team-card-${side.key}'),
-                  side: side,
-                  team: state.teamOf(side),
-                  playersPerTeam: state.mode.playersPerTeam,
-                  namesById: names,
-                ),
-              const SizedBox(height: 8),
-              TrucoTableView(seats: _previewSeats(state, names)),
               const SizedBox(height: 24),
               if (state.validationError != null)
                 Padding(
@@ -168,19 +171,18 @@ class _SectionTitle extends StatelessWidget {
   }
 }
 
-/// Seated members of one team in seat order, reorderable with arrows.
-class _TeamSeatsCard extends StatelessWidget {
+/// One dropdown per seat of the team, in seat order. Seats are dragged by
+/// their handle to match how the players actually sit.
+class _TeamSlotsCard extends StatelessWidget {
   final TrucoTeamSide side;
-  final TrucoTeam team;
-  final int playersPerTeam;
-  final Map<String, String> namesById;
+  final TrucoCreateGameState state;
+  final List<TrucoParticipant> players;
 
-  const _TeamSeatsCard({
+  const _TeamSlotsCard({
     super.key,
     required this.side,
-    required this.team,
-    required this.playersPerTeam,
-    required this.namesById,
+    required this.state,
+    required this.players,
   });
 
   @override
@@ -188,7 +190,14 @@ class _TeamSeatsCard extends StatelessWidget {
     final cubit = context.read<TrucoCreateGameCubit>();
     final color = trucoTeamColor(side);
     final prefix = side == TrucoTeamSide.a ? 'A' : 'B';
+    final team = state.teamOf(side);
     final title = team.name.trim().isEmpty ? 'Equipo $prefix' : team.name;
+    final slots = state.slotsOf(side);
+    final seatedElsewhere = <String>{
+      for (final other in TrucoTeamSide.values)
+        for (final id in state.slotsOf(other))
+          if (id != null) id,
+    };
 
     return Card(
       shape: RoundedRectangleBorder(
@@ -196,46 +205,81 @@ class _TeamSeatsCard extends StatelessWidget {
         side: BorderSide(color: color.withValues(alpha: 0.5)),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.fromLTRB(12, 12, 4, 4),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '$title (${team.playerIds.length}/$playersPerTeam)',
+              '$title (${team.playerIds.length}/${slots.length})',
               style: TextStyle(fontWeight: FontWeight.w700, color: color),
             ),
-            for (var i = 0; i < team.playerIds.length; i++)
-              ListTile(
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                leading: CircleAvatar(
-                  radius: 14,
-                  backgroundColor: color,
-                  foregroundColor: Colors.white,
-                  child: Text('$prefix${i + 1}',
-                      style: const TextStyle(fontSize: 11)),
-                ),
-                title: Text(namesById[team.playerIds[i]] ?? team.playerIds[i]),
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    IconButton(
-                      tooltip: 'Subir',
-                      icon: const Icon(Icons.arrow_upward),
-                      onPressed: i == 0
-                          ? null
-                          : () => cubit.movePlayer(side, i, i - 1),
-                    ),
-                    IconButton(
-                      tooltip: 'Bajar',
-                      icon: const Icon(Icons.arrow_downward),
-                      onPressed: i == team.playerIds.length - 1
-                          ? null
-                          : () => cubit.movePlayer(side, i, i + 1),
-                    ),
-                  ],
-                ),
+            ReorderableListView(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              buildDefaultDragHandles: false,
+              onReorder: (oldIndex, newIndex) => cubit.reorderSlot(
+                side,
+                oldIndex,
+                newIndex > oldIndex ? newIndex - 1 : newIndex,
               ),
+              children: [
+                for (var i = 0; i < slots.length; i++)
+                  Padding(
+                    key: ValueKey('slot-${side.key}-$i-${slots[i]}'),
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(
+                      children: [
+                        CircleAvatar(
+                          radius: 14,
+                          backgroundColor: color,
+                          foregroundColor: Colors.white,
+                          child: Text(
+                            '$prefix${i + 1}',
+                            style: const TextStyle(fontSize: 11),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: DropdownButtonFormField<String?>(
+                            key: ValueKey('slot-picker-${side.key}-$i'),
+                            value: slots[i],
+                            isExpanded: true,
+                            decoration: const InputDecoration(
+                              isDense: true,
+                              border: OutlineInputBorder(),
+                            ),
+                            hint: const Text('Elegir jugador'),
+                            items: [
+                              const DropdownMenuItem<String?>(
+                                value: null,
+                                child: Text('— Vacío —'),
+                              ),
+                              for (final player in players)
+                                if (player.id == slots[i] ||
+                                    !seatedElsewhere.contains(player.id))
+                                  DropdownMenuItem<String?>(
+                                    value: player.id,
+                                    child: Text(
+                                      player.name,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                            ],
+                            onChanged: (id) => cubit.assignSlot(side, i, id),
+                          ),
+                        ),
+                        ReorderableDragStartListener(
+                          index: i,
+                          child: const Padding(
+                            padding: EdgeInsets.all(8),
+                            child: Icon(Icons.drag_handle),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
           ],
         ),
       ),
@@ -296,8 +340,7 @@ List<TrucoTableSeat> _previewSeats(
   final seats = <TrucoTableSeat>[];
   for (var i = 0; i < state.mode.playersPerTeam; i++) {
     for (final side in TrucoTeamSide.values) {
-      final ids = state.teamOf(side).playerIds;
-      final id = i < ids.length ? ids[i] : null;
+      final id = state.slotsOf(side)[i];
       final placeholder = '${side == TrucoTeamSide.a ? 'A' : 'B'}${i + 1}';
       seats.add(TrucoTableSeat(
         playerId: id,
@@ -309,64 +352,4 @@ List<TrucoTableSeat> _previewSeats(
     }
   }
   return seats;
-}
-
-/// Every registered player with one chip per team to seat them there.
-class _PlayerPicker extends StatelessWidget {
-  final TrucoCreateGameState state;
-  final TrucoParticipantState participantState;
-
-  const _PlayerPicker({required this.state, required this.participantState});
-
-  @override
-  Widget build(BuildContext context) {
-    if (participantState.status == TrucoParticipantStatus.loading &&
-        participantState.participants.isEmpty) {
-      return const Center(child: CircularProgressIndicator());
-    }
-    if (participantState.participants.isEmpty) {
-      return const Text(
-        'No hay jugadores registrados. Agréguelos desde la pestaña Jugadores.',
-        style: TextStyle(color: Colors.grey),
-      );
-    }
-
-    return Column(
-      children: [
-        for (final player in participantState.participants)
-          _PlayerRow(player: player, state: state),
-      ],
-    );
-  }
-}
-
-class _PlayerRow extends StatelessWidget {
-  final TrucoParticipant player;
-  final TrucoCreateGameState state;
-
-  const _PlayerRow({required this.player, required this.state});
-
-  @override
-  Widget build(BuildContext context) {
-    final cubit = context.read<TrucoCreateGameCubit>();
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Row(
-        children: [
-          Expanded(child: Text(player.name)),
-          for (final side in TrucoTeamSide.values) ...[
-            const SizedBox(width: 6),
-            FilterChip(
-              key: ValueKey('pick-${player.id}-${side.key}'),
-              label: Text(side == TrucoTeamSide.a ? 'A' : 'B'),
-              tooltip: state.teamOf(side).name,
-              selected: state.teamOf(side).playerIds.contains(player.id),
-              selectedColor: trucoTeamColor(side).withValues(alpha: 0.25),
-              onSelected: (_) => cubit.togglePlayer(side, player.id),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
 }

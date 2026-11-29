@@ -23,6 +23,10 @@ abstract class TrucoGameRepository {
   /// Every game, newest first.
   Future<DataState<List<TrucoGame>>> getGames();
 
+  /// Every game (without hands), newest first, on each remote or local
+  /// change. Errors are delivered as [DataFailed] without closing it.
+  Stream<DataState<List<TrucoGame>>> watchGames();
+
   /// Persists a closed hand and the resulting game state in one atomic write.
   Future<DataState<void>> commitHand(TrucoHandCommit commit);
 }

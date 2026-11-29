@@ -9,16 +9,22 @@ class TrucoParticipantRepositoryImpl implements TrucoParticipantRepository {
   TrucoParticipantRepositoryImpl(this._dataSource);
 
   @override
-  Future<DataState<TrucoParticipant>> createParticipant(String name) {
-    return _guard(() => _dataSource.createParticipant(name));
+  Future<DataState<TrucoParticipant>> createParticipant(
+    String name, {
+    String? email,
+  }) {
+    return _guard(() => _dataSource.createParticipant(name, email: email));
   }
 
   @override
   Future<DataState<TrucoParticipant>> updateParticipant(
     String id, {
     required String name,
+    String? email,
   }) {
-    return _guard(() => _dataSource.updateParticipant(id, name: name));
+    return _guard(
+      () => _dataSource.updateParticipant(id, name: name, email: email),
+    );
   }
 
   @override

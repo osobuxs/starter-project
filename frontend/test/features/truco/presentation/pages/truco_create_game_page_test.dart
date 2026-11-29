@@ -11,6 +11,18 @@ import 'package:news_app_clean_architecture/features/truco/presentation/truco_ro
 
 import '../../support/truco_fakes.dart';
 
+Future<void> pickSlot(
+  WidgetTester tester,
+  String side,
+  int index,
+  String name,
+) async {
+  await tester.tap(find.byKey(ValueKey('slot-picker-$side-$index')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(name).last);
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets('admin seats two players, sees the table and starts the game',
       (tester) async {
@@ -55,12 +67,13 @@ void main() {
 
     await tester.tap(find.text('1 vs 1'));
     await tester.pumpAndSettle();
-    expect(find.text('A1'), findsOneWidget);
-    expect(find.text('B1'), findsOneWidget);
+    // One dropdown per seat: the seat avatar plus the empty table seat.
+    expect(find.text('A1'), findsNWidgets(2));
+    expect(find.text('B1'), findsNWidgets(2));
+    expect(find.byKey(const ValueKey('slot-picker-a-1')), findsNothing);
 
-    await tester.tap(find.byKey(const ValueKey('pick-p1-a')));
-    await tester.tap(find.byKey(const ValueKey('pick-p2-b')));
-    await tester.pumpAndSettle();
+    await pickSlot(tester, 'a', 0, 'Ana');
+    await pickSlot(tester, 'b', 0, 'Beto');
 
     // Seats now show the chosen players instead of the placeholders.
     expect(find.text('A1'), findsOneWidget); // avatar inside team card
@@ -130,9 +143,11 @@ void main() {
     double top(String text) => tester.getTopLeft(find.text(text).first).dy;
     expect(top('Modo'), lessThan(top('Nombre de la partida')));
     expect(top('Nombre de la partida'), lessThan(top('Equipos')));
-    expect(top('Equipos'), lessThan(top('Jugadores')));
-    expect(top('Jugadores'), lessThan(top('Quién reparte primero')));
-    expect(top('Quién reparte primero'), lessThan(top('Ubicación en la mesa')));
+    expect(top('Equipos'), lessThan(top('Jugadores y ubicación en la mesa')));
+    expect(
+      top('Jugadores y ubicación en la mesa'),
+      lessThan(top('Quién reparte primero')),
+    );
 
     final nameField = find.byKey(const ValueKey('truco-game-name'));
     expect(
@@ -141,8 +156,9 @@ void main() {
     );
 
     await tester.tap(find.text('1 vs 1'));
-    await tester.tap(find.byKey(const ValueKey('pick-p1-a')));
-    await tester.tap(find.byKey(const ValueKey('pick-p2-b')));
+    await tester.pumpAndSettle();
+    await pickSlot(tester, 'a', 0, 'Ana');
+    await pickSlot(tester, 'b', 0, 'Beto');
     await tester.enterText(nameField, '   ');
     await tester.pumpAndSettle();
 

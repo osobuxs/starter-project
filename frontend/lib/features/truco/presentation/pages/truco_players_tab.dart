@@ -52,9 +52,13 @@ class TrucoPlayersTab extends StatelessWidget {
                           ),
                           title: Text(player.name),
                           subtitle: Text(
-                            'Jugadas: ${player.totalGamesPlayed} · '
-                            'Ganadas: ${player.totalGamesWon}',
+                            [
+                              if (player.email != null) player.email!,
+                              'Jugadas: ${player.totalGamesPlayed} · '
+                                  'Ganadas: ${player.totalGamesWon}',
+                            ].join('\n'),
                           ),
+                          isThreeLine: player.email != null,
                           onTap: onOpenPlayer == null
                               ? null
                               : () => onOpenPlayer!(player),
@@ -114,17 +118,19 @@ class TrucoPlayersTab extends StatelessWidget {
     BuildContext context,
     TrucoParticipant? player,
   ) async {
-    final name = await showDialog<String>(
+    final input = await showDialog<_PlayerInput>(
       context: context,
-      builder: (_) => _PlayerNameDialog(initialName: player?.name),
+      builder: (_) => _PlayerNameDialog(player: player),
     );
-    if (!context.mounted || name == null) return;
+    if (!context.mounted || input == null) return;
 
     final bloc = context.read<TrucoParticipantBloc>();
+    final email = input.email.trim().isEmpty ? null : input.email.trim();
     if (player == null) {
-      bloc.add(CreateTrucoParticipantEvent(name));
-    } else if (name.trim() != player.name) {
-      bloc.add(UpdateTrucoParticipantEvent(player.id, name));
+      bloc.add(CreateTrucoParticipantEvent(input.name, email: email));
+    } else if (input.name.trim() != player.name || email != player.email) {
+      bloc.add(
+          UpdateTrucoParticipantEvent(player.id, input.name, email: email));
     }
   }
 
@@ -158,10 +164,18 @@ class TrucoPlayersTab extends StatelessWidget {
   }
 }
 
-class _PlayerNameDialog extends StatefulWidget {
-  final String? initialName;
+class _PlayerInput {
+  final String name;
+  final String email;
 
-  const _PlayerNameDialog({this.initialName});
+  const _PlayerInput(this.name, this.email);
+}
+
+/// Name (required) and email (optional), like La Loba.
+class _PlayerNameDialog extends StatefulWidget {
+  final TrucoParticipant? player;
+
+  const _PlayerNameDialog({this.player});
 
   @override
   State<_PlayerNameDialog> createState() => _PlayerNameDialogState();
@@ -169,26 +183,48 @@ class _PlayerNameDialog extends StatefulWidget {
 
 class _PlayerNameDialogState extends State<_PlayerNameDialog> {
   late final TextEditingController _controller =
-      TextEditingController(text: widget.initialName ?? '');
+      TextEditingController(text: widget.player?.name ?? '');
+  late final TextEditingController _emailController =
+      TextEditingController(text: widget.player?.email ?? '');
 
   @override
   void dispose() {
     _controller.dispose();
+    _emailController.dispose();
     super.dispose();
   }
+
+  void _save() => Navigator.of(context).pop(
+        _PlayerInput(_controller.text, _emailController.text),
+      );
 
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
       title: Text(
-        widget.initialName == null ? 'Nuevo jugador' : 'Editar jugador',
+        widget.player == null ? 'Nuevo jugador' : 'Editar jugador',
       ),
-      content: TextField(
-        controller: _controller,
-        autofocus: true,
-        textCapitalization: TextCapitalization.words,
-        decoration: const InputDecoration(labelText: 'Nombre'),
-        onSubmitted: (value) => Navigator.of(context).pop(value),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            key: const ValueKey('truco-player-name'),
+            controller: _controller,
+            autofocus: true,
+            textCapitalization: TextCapitalization.words,
+            decoration: const InputDecoration(labelText: 'Nombre'),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            key: const ValueKey('truco-player-email'),
+            controller: _emailController,
+            keyboardType: TextInputType.emailAddress,
+            decoration: const InputDecoration(
+              labelText: 'Email (opcional)',
+            ),
+            onSubmitted: (_) => _save(),
+          ),
+        ],
       ),
       actions: [
         TextButton(
@@ -196,7 +232,7 @@ class _PlayerNameDialogState extends State<_PlayerNameDialog> {
           child: const Text('Cancelar'),
         ),
         ElevatedButton(
-          onPressed: () => Navigator.of(context).pop(_controller.text),
+          onPressed: _save,
           child: const Text('Guardar'),
         ),
       ],

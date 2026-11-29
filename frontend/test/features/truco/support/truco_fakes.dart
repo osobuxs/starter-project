@@ -36,9 +36,13 @@ class FakeTrucoParticipantRepository implements TrucoParticipantRepository {
   DataFailed<T> _failure<T>() => DataFailed<T>(Exception('boom'));
 
   @override
-  Future<DataState<TrucoParticipant>> createParticipant(String name) async {
+  Future<DataState<TrucoParticipant>> createParticipant(
+    String name, {
+    String? email,
+  }) async {
     if (fail) return _failure();
-    final created = TrucoParticipant(id: 'new${_nextId++}', name: name);
+    final created =
+        TrucoParticipant(id: 'new${_nextId++}', name: name, email: email);
     players.add(created);
     return DataSuccess(created);
   }
@@ -47,10 +51,15 @@ class FakeTrucoParticipantRepository implements TrucoParticipantRepository {
   Future<DataState<TrucoParticipant>> updateParticipant(
     String id, {
     required String name,
+    String? email,
   }) async {
     if (fail) return _failure();
     final index = players.indexWhere((p) => p.id == id);
-    players[index] = players[index].copyWith(name: name);
+    players[index] = players[index].copyWith(
+      name: name,
+      email: email,
+      clearEmail: email == null,
+    );
     return DataSuccess(players[index]);
   }
 
@@ -118,6 +127,13 @@ class FakeTrucoGameRepository implements TrucoGameRepository {
 
   @override
   Future<DataState<List<TrucoGame>>> getGames() async => DataSuccess(games);
+
+  /// Realtime game list; tests push updates through it.
+  final StreamController<DataState<List<TrucoGame>>> remoteGames =
+      StreamController<DataState<List<TrucoGame>>>.broadcast();
+
+  @override
+  Stream<DataState<List<TrucoGame>>> watchGames() => remoteGames.stream;
 
   @override
   Future<DataState<void>> commitHand(TrucoHandCommit commit) async {

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:news_app_clean_architecture/core/widgets/app_section_scaffold.dart';
-import 'package:news_app_clean_architecture/features/truco/presentation/pages/truco_history_tab.dart';
 import 'package:news_app_clean_architecture/features/truco/presentation/pages/truco_iniciar_tab.dart';
 import 'package:news_app_clean_architecture/features/truco/presentation/pages/truco_players_tab.dart';
 import 'package:news_app_clean_architecture/features/truco/presentation/pages/truco_ranking_tab.dart';
@@ -18,7 +17,6 @@ class _TrucoWrapperState extends State<TrucoWrapper> {
   static const _titles = [
     'Truco · Iniciar',
     'Truco · Jugadores',
-    'Truco · Historial',
     'Truco · Ranking',
   ];
 
@@ -39,7 +37,6 @@ class _TrucoWrapperState extends State<TrucoWrapper> {
                 TrucoPlayersTab(
                   onOpenPlayer: (player) => _openPlayer(context, player.id),
                 ),
-                const TrucoHistoryTab(),
                 TrucoRankingTab(
                   onOpenPlayer: (playerId) => _openPlayer(context, playerId),
                 ),
@@ -58,10 +55,6 @@ class _TrucoWrapperState extends State<TrucoWrapper> {
               BottomNavigationBarItem(
                 icon: Icon(Icons.people),
                 label: 'Jugadores',
-              ),
-              BottomNavigationBarItem(
-                icon: Icon(Icons.history),
-                label: 'Historial',
               ),
               BottomNavigationBarItem(
                 icon: Icon(Icons.leaderboard),

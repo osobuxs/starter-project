@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:news_app_clean_architecture/core/celebration/winner_celebration.dart';
 import 'package:news_app_clean_architecture/features/truco/domain/entities/truco_game.dart';
 import 'package:news_app_clean_architecture/features/truco/domain/entities/truco_hand.dart';
 import 'package:news_app_clean_architecture/features/truco/domain/entities/truco_participant.dart';
@@ -10,9 +11,20 @@ import 'package:news_app_clean_architecture/features/truco/presentation/bloc/tru
 import 'package:news_app_clean_architecture/features/truco/presentation/bloc/truco_participant/truco_participant_bloc.dart';
 import 'package:news_app_clean_architecture/features/truco/presentation/bloc/truco_participant/truco_participant_event.dart';
 import 'package:news_app_clean_architecture/features/truco/presentation/pages/truco_game_play_page.dart';
+import 'package:news_app_clean_architecture/features/truco/presentation/truco_route_names.dart';
 import 'package:news_app_clean_architecture/features/truco/presentation/widgets/truco_matchstick_painter.dart';
 
 import '../../support/truco_fakes.dart';
+
+class _FakeCelebration implements WinnerCelebration {
+  final List<String> celebrated = [];
+
+  @override
+  Future<void> celebrate(String winnerName) async => celebrated.add(winnerName);
+
+  @override
+  void dispose() {}
+}
 
 const _players = [
   TrucoParticipant(id: 'a1', name: 'Ana'),
@@ -47,17 +59,22 @@ const _game = TrucoGame(
 
 void main() {
   late FakeTrucoGameRepository repository;
+  late _FakeCelebration celebration;
+  RouteSettings? pushedRoute;
 
   Future<void> pump(
     WidgetTester tester, {
     required bool admin,
     Size size = const Size(1000, 2800),
+    TrucoGame game = _game,
   }) async {
+    celebration = _FakeCelebration();
+    pushedRoute = null;
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
-    repository = FakeTrucoGameRepository()..game = _game;
+    repository = FakeTrucoGameRepository()..game = game;
     final gameBloc = TrucoGameBloc(
       repository: repository,
       now: () => DateTime.fromMillisecondsSinceEpoch(2000),
@@ -81,12 +98,79 @@ void main() {
           home: TrucoGamePlayPage(
             gameId: 'g1',
             now: () => DateTime.fromMillisecondsSinceEpoch(2000),
+            celebration: celebration,
           ),
+          onGenerateRoute: (settings) {
+            pushedRoute = settings;
+            return MaterialPageRoute(builder: (_) => const Text('Crear'));
+          },
         ),
       ),
     );
     await tester.pumpAndSettle();
   }
+
+  testWidgets('finishing the game celebrates once and offers to play it again',
+      (tester) async {
+    await pump(tester, admin: true);
+
+    for (var i = 0; i < 13; i++) {
+      await tester.tap(find.byKey(const ValueKey('truco-plus-a')));
+      await tester.pump();
+    }
+    await tester.tap(find.text('Confirmar'));
+    await tester.pump();
+    await tester.pump();
+
+    expect(celebration.celebrated, ['Nosotros']);
+    expect(
+      find.byKey(const ValueKey('truco-winner-fireworks')),
+      findsOneWidget,
+    );
+    await tester.pump(const Duration(seconds: 6));
+    expect(find.byKey(const ValueKey('truco-winner-fireworks')), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('truco-play-again')));
+    await tester.pumpAndSettle();
+    expect(pushedRoute?.name, TrucoRouteNames.create);
+    final preset = pushedRoute?.arguments as TrucoGame;
+    expect(preset.teamA.playerIds, ['a1', 'a2']);
+    expect(celebration.celebrated, ['Nosotros']);
+  });
+
+  testWidgets('reopening a finished game neither celebrates nor offers replay',
+      (tester) async {
+    await pump(
+      tester,
+      admin: true,
+      game: _game.copyWith(
+        scoreA: 30,
+        status: TrucoGameStatus.finished,
+        winner: TrucoTeamSide.a,
+      ),
+    );
+
+    expect(find.textContaining('Ganó Nosotros'), findsOneWidget);
+    expect(find.byKey(const ValueKey('truco-play-again')), findsNothing);
+    expect(celebration.celebrated, isEmpty);
+  });
+
+  testWidgets('the deck sits on the table next to the dealer', (tester) async {
+    await pump(tester, admin: false);
+
+    final deck =
+        tester.getCenter(find.byKey(const ValueKey('truco-dealer-deck')));
+    final dealer =
+        tester.getCenter(find.byKey(const ValueKey('truco-seat-b1')));
+    final mano = tester.getCenter(find.byKey(const ValueKey('truco-seat-a2')));
+    // Seats go counter-clockwise: A1 bottom, B1 (dealer) right, A2 (mano)
+    // top. The deck is on the felt, inside the dealer's seat, towards the
+    // dealer's right, where the mano sits.
+    expect(dealer.dx, greaterThan(mano.dx));
+    expect(mano.dy, lessThan(dealer.dy));
+    expect(deck.dx, lessThan(dealer.dx));
+    expect(deck.dy, lessThan(dealer.dy));
+  });
 
   testWidgets('board shows team names, members, totals and matchsticks',
       (tester) async {

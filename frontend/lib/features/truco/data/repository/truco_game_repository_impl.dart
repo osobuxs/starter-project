@@ -58,6 +58,21 @@ class TrucoGameRepositoryImpl implements TrucoGameRepository {
   }
 
   @override
+  Stream<DataState<List<TrucoGame>>> watchGames() {
+    return _dataSource.watchGames().transform(
+          StreamTransformer<List<TrucoGame>,
+              DataState<List<TrucoGame>>>.fromHandlers(
+            handleData: (games, sink) => sink.add(DataSuccess(games)),
+            handleError: (error, stackTrace, sink) => sink.add(
+              DataFailed(
+                error is Exception ? error : Exception(error.toString()),
+              ),
+            ),
+          ),
+        );
+  }
+
+  @override
   Future<DataState<void>> commitHand(TrucoHandCommit commit) {
     return _guard(() => _dataSource.commitHand(commit));
   }

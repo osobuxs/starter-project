@@ -20,7 +20,8 @@ String? trucoPreviousSeat(List<String> seatingOrder, String? playerId) {
   return seatingOrder[(index - 1 + length) % length];
 }
 
-/// The "mano" (first to play) sits right after the dealer.
+/// The "mano" (first to play) is the next seat: the dealer's right, since
+/// in Truco the deal and the turn go to the right.
 String? trucoManoOf(List<String> seatingOrder, String? dealerId) =>
     trucoNextSeat(seatingOrder, dealerId);
 

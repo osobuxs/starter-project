@@ -23,10 +23,17 @@ abstract class TrucoFirestoreDataSource {
   /// Every game with its hands, newest first.
   Future<List<TrucoGame>> getGames();
 
+  /// Every game, newest first, on each change. Hands are not loaded.
+  Stream<List<TrucoGame>> watchGames();
+
   Future<void> commitHand(TrucoHandCommit commit);
 
-  Future<TrucoParticipant> createParticipant(String name);
-  Future<TrucoParticipant> updateParticipant(String id, {required String name});
+  Future<TrucoParticipant> createParticipant(String name, {String? email});
+  Future<TrucoParticipant> updateParticipant(
+    String id, {
+    required String name,
+    String? email,
+  });
   Future<void> deleteParticipant(String id);
   Future<List<TrucoParticipant>> fetchAllParticipants();
 }

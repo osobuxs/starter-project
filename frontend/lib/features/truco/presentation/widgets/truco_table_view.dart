@@ -29,8 +29,10 @@ class TrucoTableSeat {
 }
 
 /// Top view of the table with the seats in play order, the first one at the
-/// bottom and the rest clockwise. The dealer is marked with "Reparte" and a
-/// deck icon; the player after the dealer is marked as "Mano".
+/// bottom and the rest counter-clockwise: in Truco the deal and the turn go
+/// to the right, so each next seat sits at the previous player's right. The
+/// dealer is marked with "Reparte" and a deck on the table at their right;
+/// the player at the dealer's right is marked as "Mano".
 ///
 /// Shared by the create page (seating preview) and the play page.
 class TrucoTableView extends StatelessWidget {
@@ -60,6 +62,14 @@ class TrucoTableView extends StatelessWidget {
                 child: CustomPaint(painter: _TablePainter()),
               ),
               for (var i = 0; i < seats.length; i++)
+                if (seats[i].isDealer)
+                  _deck(
+                    index: i,
+                    center: center,
+                    radiusX: radiusX,
+                    radiusY: radiusY,
+                  ),
+              for (var i = 0; i < seats.length; i++)
                 _positioned(
                   seats[i],
                   index: i,
@@ -74,6 +84,36 @@ class TrucoTableView extends StatelessWidget {
     );
   }
 
+  /// Seat 0 at the bottom; the rest counter-clockwise on screen.
+  double _seatAngle(int index) =>
+      math.pi / 2 - 2 * math.pi * index / seats.length;
+
+  static const _deckWidth = 20.0;
+  static const _deckHeight = 28.0;
+
+  /// Deck on the felt, between the dealer and the center, shifted to the
+  /// dealer's right (towards the mano).
+  Widget _deck({
+    required int index,
+    required Offset center,
+    required double radiusX,
+    required double radiusY,
+  }) {
+    final angle = _seatAngle(index);
+    // Facing the center, the dealer's right is the counter-clockwise side.
+    final right = Offset(math.sin(angle), -math.cos(angle));
+    final x = center.dx + radiusX * 0.55 * math.cos(angle) + right.dx * 22;
+    final y = center.dy + radiusY * 0.55 * math.sin(angle) + right.dy * 22;
+    return Positioned(
+      key: const ValueKey('truco-dealer-deck'),
+      left: x - _deckWidth / 2,
+      top: y - _deckHeight / 2,
+      width: _deckWidth,
+      height: _deckHeight,
+      child: const CustomPaint(painter: _DeckPainter()),
+    );
+  }
+
   Widget _positioned(
     TrucoTableSeat seat, {
     required int index,
@@ -81,7 +121,7 @@ class TrucoTableView extends StatelessWidget {
     required double radiusX,
     required double radiusY,
   }) {
-    final angle = math.pi / 2 + 2 * math.pi * index / seats.length;
+    final angle = _seatAngle(index);
     final x = center.dx + radiusX * math.cos(angle);
     final y = center.dy + radiusY * math.sin(angle);
 
@@ -201,6 +241,37 @@ class _Badge extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A small face-down deck: three stacked card backs.
+class _DeckPainter extends CustomPainter {
+  const _DeckPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final card = RRect.fromRectAndRadius(
+      Rect.fromLTWH(0, 0, size.width - 3, size.height - 3),
+      const Radius.circular(3),
+    );
+    for (var i = 2; i >= 0; i--) {
+      final shifted = card.shift(Offset(i * 1.5, i * 1.5));
+      canvas.drawRRect(shifted, Paint()..color = Colors.white);
+      canvas.drawRRect(
+        shifted.deflate(2),
+        Paint()..color = const Color(0xFF8E2424),
+      );
+      canvas.drawRRect(
+        shifted,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.8
+          ..color = Colors.black38,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 /// Green felt oval with a wooden rim.

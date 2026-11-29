@@ -8,7 +8,7 @@ import 'package:news_app_clean_architecture/features/truco/presentation/bloc/tru
 import 'package:news_app_clean_architecture/features/truco/presentation/bloc/truco_multi_game/truco_multi_game_event.dart';
 import 'package:news_app_clean_architecture/features/truco/presentation/bloc/truco_participant/truco_participant_bloc.dart';
 import 'package:news_app_clean_architecture/features/truco/presentation/bloc/truco_participant/truco_participant_event.dart';
-import 'package:news_app_clean_architecture/features/truco/presentation/pages/truco_history_tab.dart';
+import 'package:news_app_clean_architecture/features/truco/presentation/pages/truco_iniciar_tab.dart';
 import 'package:news_app_clean_architecture/features/truco/presentation/pages/truco_player_detail_page.dart';
 import 'package:news_app_clean_architecture/features/truco/presentation/pages/truco_ranking_tab.dart';
 
@@ -75,15 +75,16 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('history lists only finished games with winner and members',
+  testWidgets(
+      'Iniciar lists every game, in progress and finished, like La Loba',
       (tester) async {
-    await pump(tester, const TrucoHistoryTab());
+    await pump(tester, const TrucoIniciarTab());
 
-    expect(find.text('En juego'), findsNothing);
+    expect(find.text('En juego'), findsOneWidget);
     expect(find.text('Ganó Ellos'), findsOneWidget);
     expect(find.text('Ganó Nosotros'), findsOneWidget);
     expect(find.text('27/10/2026 · 2 vs 2 · a 30'), findsOneWidget);
-    expect(find.textContaining('Ana, Alma'), findsNWidgets(2));
+    expect(find.textContaining('Ana, Alma'), findsNWidgets(3));
   });
 
   testWidgets('ranking orders players by wins, win rate and name',

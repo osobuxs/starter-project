@@ -20,6 +20,11 @@ class TrucoCreateGameState extends Equatable {
   /// Dealer picked by the admin; ignored while that player is not seated.
   final String? preferredDealerId;
 
+  /// Seat slots of each team, in table order; null is an empty seat. The
+  /// teams' `playerIds` are these slots without the empty ones.
+  final List<String?> slotsA;
+  final List<String?> slotsB;
+
   const TrucoCreateGameState({
     this.status = TrucoCreateGameStatus.editing,
     this.name = TrucoGame.defaultName,
@@ -30,10 +35,21 @@ class TrucoCreateGameState extends Equatable {
     this.error,
     this.createdGame,
     this.preferredDealerId,
+    this.slotsA = const [],
+    this.slotsB = const [],
   });
 
   TrucoTeam teamOf(TrucoTeamSide side) =>
       side == TrucoTeamSide.a ? teamA : teamB;
+
+  /// Exactly one slot per seat of the mode (padded with empty seats).
+  List<String?> slotsOf(TrucoTeamSide side) {
+    final stored = side == TrucoTeamSide.a ? slotsA : slotsB;
+    final size = mode.playersPerTeam;
+    return [
+      for (var i = 0; i < size; i++) i < stored.length ? stored[i] : null,
+    ];
+  }
 
   /// Players around the table: A1, B1, A2, B2, ...
   List<String> get seatingOrder =>
@@ -66,6 +82,8 @@ class TrucoCreateGameState extends Equatable {
     String? error,
     bool clearError = false,
     TrucoGame? createdGame,
+    List<String?>? slotsA,
+    List<String?>? slotsB,
   }) {
     return TrucoCreateGameState(
       status: status ?? this.status,
@@ -77,6 +95,8 @@ class TrucoCreateGameState extends Equatable {
       teamB: teamB ?? this.teamB,
       error: clearError ? null : (error ?? this.error),
       createdGame: createdGame ?? this.createdGame,
+      slotsA: slotsA ?? this.slotsA,
+      slotsB: slotsB ?? this.slotsB,
     );
   }
 
@@ -91,5 +111,7 @@ class TrucoCreateGameState extends Equatable {
         error,
         createdGame,
         preferredDealerId,
+        slotsA,
+        slotsB,
       ];
 }

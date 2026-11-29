@@ -35,6 +35,7 @@ import 'package:news_app_clean_architecture/features/dardos/presentation/pages/g
     as dardos_finished;
 import 'package:news_app_clean_architecture/features/dardos/presentation/pages/jugador_detail_page.dart';
 // Truco imports
+import 'package:news_app_clean_architecture/features/truco/domain/entities/truco_game.dart';
 import 'package:news_app_clean_architecture/features/truco/presentation/bloc/truco_create_game/truco_create_game_cubit.dart';
 import 'package:news_app_clean_architecture/features/truco/presentation/bloc/truco_game/truco_game_bloc.dart';
 import 'package:news_app_clean_architecture/features/truco/presentation/bloc/truco_game/truco_game_event.dart';
@@ -174,7 +175,10 @@ class AppRoutes {
         );
 
       case AppRouteNames.laLobaFinished:
-        final gameId = _extractGameId(settings.arguments);
+        final finishedArgs = settings.arguments;
+        final gameId = finishedArgs is GameFinishedArgs
+            ? finishedArgs.gameId
+            : _extractGameId(finishedArgs);
         if (gameId == null) {
           return _materialRoute(
             settings,
@@ -191,7 +195,11 @@ class AppRoutes {
           policy: policy,
           child: BlocProvider<GameBloc>(
             create: (_) => sl<GameBloc>()..add(LoadGameEvent(gameId)),
-            child: GameFinishedPage(gameId: gameId),
+            child: GameFinishedPage(
+              gameId: gameId,
+              celebrate:
+                  finishedArgs is GameFinishedArgs && finishedArgs.celebrate,
+            ),
           ),
         );
 
@@ -367,7 +375,13 @@ class AppRoutes {
           child: MultiBlocProvider(
             providers: [
               BlocProvider<TrucoCreateGameCubit>(
-                create: (_) => sl<TrucoCreateGameCubit>(),
+                create: (_) {
+                  final cubit = sl<TrucoCreateGameCubit>();
+                  // "Volver a jugar" opens the form with the finished game.
+                  final preset = settings.arguments;
+                  if (preset is TrucoGame) cubit.applyPreset(preset);
+                  return cubit;
+                },
               ),
               BlocProvider<TrucoParticipantBloc>(
                 create: (_) => _trucoParticipantBloc(),
