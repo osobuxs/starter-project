@@ -12,6 +12,7 @@ Every game is stored in Firestore and updates in real time, so everyone at the t
 | **Articles** | Authenticated users write articles with a cover image, save drafts, publish them and archive or reactivate their own notes. Favorites per user. |
 | **La Loba** | Scorekeeper for the La Loba card game: players, hands, eliminations and rejoins, dealer rotation, perfect-cut bonuses (-5 / -10), scores read aloud, game timers and a winner celebration. |
 | **Truco** | Scorekeeper for Truco in 1v1, 2v2 or 3v3 to 18 or 30 points: teams and seating order, rotating dealer, matchstick board split into malas and buenas, live games list, history, ranking and per-player stats. |
+| **Finanzas** | Private personal finances per user: incomes and expenses with categories, amounts in pesos with cents, date and time, payment method (cash or transfer with wallet), recipient and receipt photo. Summary by month, week, day range or all time with balance, pie/bar charts, comparison against any other period and Excel export. |
 | **Darts** | 501 and Cricket: throw-by-throw entry, undo, automatic turn advance, reopening finished games and player stats. |
 | **Auth & Profile** | Email and Google sign-in, user profile, and admin-only writes for the game modules. |
 
@@ -24,12 +25,13 @@ Shared across modules: realtime boards, instant hand commits saved in the backgr
 - State management: [flutter_bloc](https://bloclibrary.dev) (BLoC and Cubit), `bloc_concurrency`
 - Dependency injection: `get_it`
 - Media and audio: `cached_network_image`, `image_picker`, `flutter_tts`, `audioplayers`
+- Charts and export: `fl_chart`, `excel`, `share_plus`
 - Testing: `flutter_test`, `bloc_test`, `mockito`, `fake_cloud_firestore`
 
 **Backend (Firebase)**
 - Cloud Firestore: data and realtime streams
 - Firebase Auth: email and Google sign-in
-- Firebase Storage: article images
+- Firebase Storage: article images and finance receipts
 - Security rules and indexes in `backend/`, tested with `@firebase/rules-unit-testing` on the Firebase emulators
 
 ## Architecture

@@ -200,8 +200,8 @@ users/{uid}/finance_movements/{movementId}
   receiptPath: string | null   // ruta en Storage
 ```
 
-- Índice compuesto en `finance_movements`: `type` + `occurredAt` descendente.
-- Los períodos se resuelven con los límites del día en la hora local del dispositivo y se consultan por rango de `occurredAt`.
+- La app escucha todos los movimientos del usuario ordenados por `occurredAt` (índice simple, sin índice compuesto) y filtra los períodos en el dispositivo. Así cualquier período o comparación se calcula al instante, también sin conexión.
+- Los períodos se resuelven con los límites del día en la hora local del dispositivo.
 
 ### Reglas de Firestore
 
