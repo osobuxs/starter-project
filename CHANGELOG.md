@@ -10,6 +10,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 3. Commit, then tag `vMAJOR.MINOR.PATCH` on `main` and push the tag.
 4. Build the APK with `frontend/build_apk.bat` (Flutter pinned in `frontend/.fvmrc`).
 
+## [1.6.0] - 2026-12-01
+
+### Added
+
+- Swipe sideways to change tabs in La Loba, Dardos, Truco and Finanzas (the bottom bar follows); each tab keeps its state.
+- Finanzas: receipts are saved on the phone and flagged as pending upload, so they can be seen right away without Firebase Storage. "Subir comprobantes" in the settings screen (with a pending counter) uploads them later and frees the local copy.
+
+### Changed
+
+- Finanzas: the receipt is no longer uploaded automatically when saving an expense.
+
+### Security
+
+- Firestore rules: expenses accept an optional boolean `receiptPending`. Requires `firebase deploy --only firestore:rules`.
+
 ## [1.5.1] - 2026-11-29
 
 ### Fixed
