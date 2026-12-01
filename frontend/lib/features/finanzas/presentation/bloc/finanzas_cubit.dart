@@ -45,6 +45,7 @@ typedef FinanceSaveResult<T> = ({T? item, String? error});
 class FinanzasCubit extends Cubit<FinanzasState> {
   final FinanceRepository _repository;
   final FinanceReceiptRepository _receipts;
+  final FinanceLocalReceiptRepository _localReceipts;
   final FirebaseAuth _auth;
   final DateTime Function() _now;
 
@@ -57,6 +58,7 @@ class FinanzasCubit extends Cubit<FinanzasState> {
   FinanzasCubit(
     this._repository,
     this._receipts,
+    this._localReceipts,
     this._auth, {
     DateTime Function()? now,
   }) : _now = now ?? DateTime.now,
@@ -245,14 +247,15 @@ class FinanzasCubit extends Cubit<FinanzasState> {
   // ---- Movements ----
 
   /// Validates and saves a movement. Returns the error to show, or null when
-  /// it was saved. With [newReceiptPath] the image uploads in the background;
-  /// [removeReceipt] clears the current one.
-  String? saveMovement(
+  /// it was saved. A [newReceiptPath] image is copied to this phone and the
+  /// movement is flagged with `receiptPending` until it can be uploaded
+  /// (see [uploadPendingReceipts]); [removeReceipt] clears the current one.
+  Future<String?> saveMovement(
     FinanceMovementDraft draft, {
     String? id,
     String? newReceiptPath,
     bool removeReceipt = false,
-  }) {
+  }) async {
     final uid = _uid;
     if (uid == null) return 'Iniciá sesión.';
     final now = _now();
@@ -277,7 +280,21 @@ class FinanzasCubit extends Cubit<FinanzasState> {
     final movementId = existing?.id ?? _repository.newMovementId(uid);
     final isTransfer = draft.paymentMethod == FinancePaymentMethod.transfer;
     final recipient = draft.recipient?.trim();
-    final oldReceipt = existing?.receiptPath;
+    final oldRemote = existing?.receiptPath;
+    final replacing = isExpense && newReceiptPath != null;
+    final clearing = !isExpense || removeReceipt || replacing;
+
+    // Save the new image on the phone before writing the movement, so the
+    // receipt can be shown as soon as the movement appears.
+    if (replacing) {
+      try {
+        await _localReceipts.save(movementId, newReceiptPath);
+      } on Exception {
+        return 'No se pudo guardar la imagen del comprobante en el teléfono.';
+      }
+    } else if (clearing) {
+      await _localReceipts.delete(movementId);
+    }
 
     final movement = FinanceMovement(
       id: movementId,
@@ -293,7 +310,9 @@ class FinanzasCubit extends Cubit<FinanzasState> {
       recipient: isExpense && recipient != null && recipient.isNotEmpty
           ? recipient
           : null,
-      receiptPath: isExpense && !removeReceipt ? oldReceipt : null,
+      receiptPath: clearing ? null : oldRemote,
+      receiptPending:
+          replacing || (!clearing && (existing?.receiptPending ?? false)),
     );
 
     _background(
@@ -301,49 +320,71 @@ class FinanzasCubit extends Cubit<FinanzasState> {
       'No se pudo guardar el movimiento.',
     );
 
-    if (removeReceipt && oldReceipt != null) {
-      _receipts.delete(oldReceipt);
-    }
-    if (isExpense && newReceiptPath != null) {
-      _uploadReceipt(uid, movementId, newReceiptPath);
+    if (clearing && oldRemote != null) {
+      _receipts.delete(oldRemote);
     }
     return null;
   }
 
-  Future<void> _uploadReceipt(
-    String uid,
-    String movementId,
-    String localPath,
-  ) async {
-    emit(
-      state.copyWith(
-        uploadingReceiptIds: {...state.uploadingReceiptIds, movementId},
-      ),
-    );
-    final result = await _receipts.upload(
-      uid: uid,
-      movementId: movementId,
-      localPath: localPath,
-    );
-    if (isClosed) return;
-    emit(
-      state.copyWith(
-        uploadingReceiptIds: {...state.uploadingReceiptIds}..remove(movementId),
-      ),
-    );
-    if (result is DataSuccess<String>) {
-      _background(
-        _repository.setReceiptPath(uid, movementId, result.data),
-        'No se pudo asociar el comprobante.',
+  /// Number of receipts saved only on this phone.
+  int get pendingReceiptCount =>
+      state.movements.where((m) => m.receiptPending).length;
+
+  /// Uploads every receipt saved only on this phone. The local copy is kept
+  /// until the upload succeeds. Returns how many were uploaded and how many
+  /// failed (for example, while Storage is unavailable).
+  Future<({int uploaded, int failed})> uploadPendingReceipts() async {
+    final uid = _uid;
+    if (uid == null) return (uploaded: 0, failed: 0);
+    final pending = state.movements.where((m) => m.receiptPending).toList();
+    var uploaded = 0;
+    var failed = 0;
+    for (final movement in pending) {
+      final localPath = await _localReceipts.find(movement.id);
+      if (localPath == null) {
+        failed++;
+        continue;
+      }
+      if (isClosed) break;
+      emit(
+        state.copyWith(
+          uploadingReceiptIds: {...state.uploadingReceiptIds, movement.id},
+        ),
       );
-    } else {
-      _notify(
-        'El movimiento se guardó, pero no se pudo subir el comprobante. '
-        'Editalo para volver a intentarlo.',
-        isError: true,
+      final result = await _receipts.upload(
+        uid: uid,
+        movementId: movement.id,
+        localPath: localPath,
       );
+      if (isClosed) break;
+      emit(
+        state.copyWith(
+          uploadingReceiptIds: {...state.uploadingReceiptIds}
+            ..remove(movement.id),
+        ),
+      );
+      if (result is DataSuccess<String>) {
+        final linked = await _repository.setReceiptPath(
+          uid,
+          movement.id,
+          result.data,
+        );
+        if (linked is DataSuccess) {
+          await _localReceipts.delete(movement.id);
+          uploaded++;
+        } else {
+          failed++;
+        }
+      } else {
+        failed++;
+      }
     }
+    return (uploaded: uploaded, failed: failed);
   }
+
+  /// Local file of a receipt that is only on this phone.
+  Future<String?> localReceiptPath(String movementId) =>
+      _localReceipts.find(movementId);
 
   void deleteMovement(String id) {
     final uid = _uid;
@@ -353,6 +394,7 @@ class FinanzasCubit extends Cubit<FinanzasState> {
       _repository.deleteMovement(uid, id),
       'No se pudo borrar el movimiento.',
     );
+    _localReceipts.delete(id);
     if (receipt != null) _receipts.delete(receipt);
   }
 

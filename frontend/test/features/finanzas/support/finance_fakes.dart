@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -24,7 +26,7 @@ class FakeFinanceAuth extends Fake implements FirebaseAuth {
   User? currentUser;
 
   FakeFinanceAuth({String? uid = testUid})
-      : currentUser = uid == null ? null : FakeFinanceUser(uid);
+    : currentUser = uid == null ? null : FakeFinanceUser(uid);
 }
 
 class FakeReceiptRepository implements FinanceReceiptRepository {
@@ -54,18 +56,42 @@ class FakeReceiptRepository implements FinanceReceiptRepository {
   }
 }
 
+class FakeLocalReceiptRepository implements FinanceLocalReceiptRepository {
+  /// movementId -> source path of the copied image.
+  final files = <String, String>{};
+  bool failSave = false;
+
+  @override
+  Future<String> save(String movementId, String sourcePath) async {
+    if (failSave) throw const FileSystemException('disk full');
+    files[movementId] = sourcePath;
+    return 'local/$movementId.jpg';
+  }
+
+  @override
+  Future<String?> find(String movementId) async =>
+      files.containsKey(movementId) ? 'local/$movementId.jpg' : null;
+
+  @override
+  Future<void> delete(String movementId) async => files.remove(movementId);
+}
+
 /// Real Firestore repository over an in-memory database, so streams and
 /// optimistic writes behave like the app.
 class FinanceTestHarness {
   final FakeFirebaseFirestore firestore = FakeFirebaseFirestore();
-  late final FinanceRepositoryImpl repository = FinanceRepositoryImpl(firestore);
+  late final FinanceRepositoryImpl repository = FinanceRepositoryImpl(
+    firestore,
+  );
   final FakeReceiptRepository receipts = FakeReceiptRepository();
+  final FakeLocalReceiptRepository localReceipts = FakeLocalReceiptRepository();
   final FakeFinanceAuth auth;
 
-  FinanceTestHarness({String? uid = testUid}) : auth = FakeFinanceAuth(uid: uid);
+  FinanceTestHarness({String? uid = testUid})
+    : auth = FakeFinanceAuth(uid: uid);
 
   FinanzasCubit cubit({DateTime Function()? now}) =>
-      FinanzasCubit(repository, receipts, auth, now: now);
+      FinanzasCubit(repository, receipts, localReceipts, auth, now: now);
 
   Future<FinanceCategory> addCategory(
     String id,

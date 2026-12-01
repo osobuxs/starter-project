@@ -25,21 +25,20 @@ FinanceMovement _move(
   DateTime at, {
   FinancePaymentMethod? method,
   String? walletId,
-}) =>
-    FinanceMovement(
-      id: id,
-      type: type,
-      amountCents: cents,
-      categoryId: categoryId,
-      description: id,
-      occurredAt: at,
-      createdAt: at,
-      updatedAt: at,
-      paymentMethod: type == FinanceMovementType.expense
-          ? (method ?? FinancePaymentMethod.cash)
-          : null,
-      walletId: walletId,
-    );
+}) => FinanceMovement(
+  id: id,
+  type: type,
+  amountCents: cents,
+  categoryId: categoryId,
+  description: id,
+  occurredAt: at,
+  createdAt: at,
+  updatedAt: at,
+  paymentMethod: type == FinanceMovementType.expense
+      ? (method ?? FinancePaymentMethod.cash)
+      : null,
+  walletId: walletId,
+);
 
 const _in = FinanceMovementType.income;
 const _out = FinanceMovementType.expense;
@@ -57,11 +56,25 @@ void main() {
   final movements = [
     // November 2026
     _move('n1', _in, 100000000, 'sueldo', DateTime(2026, 11, 1, 9)),
-    _move('n2', _out, 30000000, 'alquiler', DateTime(2026, 11, 5),
-        method: FinancePaymentMethod.transfer, walletId: 'mp'),
+    _move(
+      'n2',
+      _out,
+      30000000,
+      'alquiler',
+      DateTime(2026, 11, 5),
+      method: FinancePaymentMethod.transfer,
+      walletId: 'mp',
+    ),
     _move('n3', _out, 10050, 'kiosco', DateTime(2026, 11, 20)),
-    _move('n4', _out, 9950, 'borrada', DateTime(2026, 11, 21),
-        method: FinancePaymentMethod.transfer, walletId: 'eliminada'),
+    _move(
+      'n4',
+      _out,
+      9950,
+      'borrada',
+      DateTime(2026, 11, 21),
+      method: FinancePaymentMethod.transfer,
+      walletId: 'eliminada',
+    ),
     // October 2026
     _move('o1', _in, 80000000, 'sueldo', DateTime(2026, 10, 1)),
     _move('o2', _out, 25000000, 'alquiler', DateTime(2026, 10, 5)),
@@ -108,8 +121,10 @@ void main() {
     });
 
     test('percentages add up to 100 and include the compared amount', () {
-      final total =
-          summary.expenseByCategory.fold<double>(0, (a, s) => a + s.percent);
+      final total = summary.expenseByCategory.fold<double>(
+        0,
+        (a, s) => a + s.percent,
+      );
       expect(total, closeTo(100, 1e-9));
       final rent = summary.expenseByCategory.first;
       expect(rent.comparedCents, 25000000);
@@ -121,8 +136,10 @@ void main() {
     test('splits expenses by payment method and wallet', () {
       expect(summary.cashCents, 10050);
       expect(summary.transferCents, 30009950);
-      expect(summary.transferByWallet.map((w) => w.name),
-          ['Mercado Pago', deletedWalletLabel]);
+      expect(summary.transferByWallet.map((w) => w.name), [
+        'Mercado Pago',
+        deletedWalletLabel,
+      ]);
     });
   });
 
@@ -134,8 +151,9 @@ void main() {
       period: const MonthPeriod(2026, 12),
       comparedPeriod: const MonthPeriod(2026, 11),
     );
-    final rent =
-        summary.expenseByCategory.firstWhere((s) => s.categoryId == 'alquiler');
+    final rent = summary.expenseByCategory.firstWhere(
+      (s) => s.categoryId == 'alquiler',
+    );
     expect(rent.amountCents, 0);
     expect(rent.percent, 0);
     expect(rent.differenceCents, -30000000);

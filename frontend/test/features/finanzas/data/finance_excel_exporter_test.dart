@@ -19,7 +19,9 @@ void main() {
       createdAt: at,
     ),
   ];
-  final wallets = [FinanceWallet(id: 'w1', name: 'Mercado Pago', createdAt: at)];
+  final wallets = [
+    FinanceWallet(id: 'w1', name: 'Mercado Pago', createdAt: at),
+  ];
   final movements = [
     FinanceMovement(
       id: 'm1',
@@ -90,7 +92,9 @@ void main() {
   });
 
   test('file name comes from the period label', () {
-    expect(FinanceExcelExporter.fileNameFor(const MonthPeriod(2026, 11)),
-        'finanzas_noviembre_2026.xlsx');
+    expect(
+      FinanceExcelExporter.fileNameFor(const MonthPeriod(2026, 11)),
+      'finanzas_noviembre_2026.xlsx',
+    );
   });
 }

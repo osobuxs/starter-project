@@ -50,7 +50,10 @@ void main() {
 
   group('RangePeriod', () {
     test('includes both days, in any order', () {
-      final range = RangePeriod(DateTime(2026, 11, 10, 15), DateTime(2026, 11, 1));
+      final range = RangePeriod(
+        DateTime(2026, 11, 10, 15),
+        DateTime(2026, 11, 1),
+      );
       expect(range.firstDay, DateTime(2026, 11, 1));
       expect(range.lastDay, DateTime(2026, 11, 10));
       expect(range.dayCount, 10);
@@ -81,14 +84,20 @@ void main() {
 
   test('defaultPeriodOf anchors each kind on now', () {
     final now = DateTime(2026, 11, 29, 12);
-    expect(defaultPeriodOf(FinancePeriodKind.month, now),
-        const MonthPeriod(2026, 11));
-    expect(defaultPeriodOf(FinancePeriodKind.week, now),
-        WeekPeriod.containing(now));
+    expect(
+      defaultPeriodOf(FinancePeriodKind.month, now),
+      const MonthPeriod(2026, 11),
+    );
+    expect(
+      defaultPeriodOf(FinancePeriodKind.week, now),
+      WeekPeriod.containing(now),
+    );
     final range = defaultPeriodOf(FinancePeriodKind.range, now) as RangePeriod;
     expect(range.dayCount, 7);
     expect(range.lastDay, DateTime(2026, 11, 29));
-    expect(defaultPeriodOf(FinancePeriodKind.global, now),
-        const GlobalPeriod());
+    expect(
+      defaultPeriodOf(FinancePeriodKind.global, now),
+      const GlobalPeriod(),
+    );
   });
 }

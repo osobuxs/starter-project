@@ -5,7 +5,8 @@ import 'package:news_app_clean_architecture/features/finanzas/presentation/bloc/
 
 import '../support/finance_fakes.dart';
 
-Future<void> _settle() => Future<void>.delayed(const Duration(milliseconds: 20));
+Future<void> _settle() =>
+    Future<void>.delayed(const Duration(milliseconds: 20));
 
 void main() {
   final now = DateTime(2026, 11, 29, 12);
@@ -15,7 +16,11 @@ void main() {
   setUp(() async {
     harness = FinanceTestHarness();
     await harness.addCategory('kiosco', 'Kiosco');
-    await harness.addCategory('sueldo', 'Sueldo', type: FinanceMovementType.income);
+    await harness.addCategory(
+      'sueldo',
+      'Sueldo',
+      type: FinanceMovementType.income,
+    );
     await harness.addWallet('mp', 'Mercado Pago');
     cubit = harness.cubit(now: () => now)..start();
     await _settle();
@@ -29,17 +34,16 @@ void main() {
     String? walletId,
     String? recipient,
     DateTime? occurredAt,
-  }) =>
-      FinanceMovementDraft(
-        type: FinanceMovementType.expense,
-        amountCents: cents,
-        categoryId: 'kiosco',
-        description: ' Puchos ',
-        occurredAt: occurredAt,
-        paymentMethod: method,
-        walletId: walletId,
-        recipient: recipient,
-      );
+  }) => FinanceMovementDraft(
+    type: FinanceMovementType.expense,
+    amountCents: cents,
+    categoryId: 'kiosco',
+    description: ' Puchos ',
+    occurredAt: occurredAt,
+    paymentMethod: method,
+    walletId: walletId,
+    recipient: recipient,
+  );
 
   test('loads categories, wallets and movements of the user', () {
     expect(cubit.state.status, FinanzasStatus.ready);
@@ -73,7 +77,10 @@ void main() {
       );
       expect(result.error, isNull);
       await _settle();
-      expect(cubit.state.categoriesOf(FinanceMovementType.income), hasLength(2));
+      expect(
+        cubit.state.categoriesOf(FinanceMovementType.income),
+        hasLength(2),
+      );
     });
 
     test('creates and renames a wallet', () async {
@@ -82,11 +89,14 @@ void main() {
       await _settle();
       cubit.saveWallet(id: created.item!.id, name: 'Brubank');
       await _settle();
-      expect(cubit.state.wallets.map((w) => w.name), ['Brubank', 'Mercado Pago']);
+      expect(cubit.state.wallets.map((w) => w.name), [
+        'Brubank',
+        'Mercado Pago',
+      ]);
     });
 
     test('deleting a category keeps its movements', () async {
-      expect(cubit.saveMovement(expenseDraft()), isNull);
+      expect(await cubit.saveMovement(expenseDraft()), isNull);
       await _settle();
       cubit.deleteCategory('kiosco');
       await _settle();
@@ -96,18 +106,18 @@ void main() {
   });
 
   group('saveMovement', () {
-    test('validates amount, wallet and future dates', () {
-      expect(cubit.saveMovement(expenseDraft(cents: 0)), isNotNull);
-      expect(cubit.saveMovement(expenseDraft(cents: null)), isNotNull);
-      expect(cubit.saveMovement(expenseDraft(method: null)), isNotNull);
+    test('validates amount, wallet and future dates', () async {
+      expect(await cubit.saveMovement(expenseDraft(cents: 0)), isNotNull);
+      expect(await cubit.saveMovement(expenseDraft(cents: null)), isNotNull);
+      expect(await cubit.saveMovement(expenseDraft(method: null)), isNotNull);
       expect(
-        cubit.saveMovement(
+        await cubit.saveMovement(
           expenseDraft(method: FinancePaymentMethod.transfer),
         ),
         isNotNull,
       );
       expect(
-        cubit.saveMovement(
+        await cubit.saveMovement(
           expenseDraft(occurredAt: now.add(const Duration(hours: 1))),
         ),
         isNotNull,
@@ -115,7 +125,10 @@ void main() {
     });
 
     test('saves right away using now when no date is given', () async {
-      expect(cubit.saveMovement(expenseDraft(recipient: ' Pepe ')), isNull);
+      expect(
+        await cubit.saveMovement(expenseDraft(recipient: ' Pepe ')),
+        isNull,
+      );
       await _settle();
       final movement = cubit.state.movements.single;
       expect(movement.amountCents, 150000);
@@ -126,14 +139,14 @@ void main() {
     });
 
     test('transfers keep their wallet, cash drops it', () async {
-      cubit.saveMovement(
+      await cubit.saveMovement(
         expenseDraft(method: FinancePaymentMethod.transfer, walletId: 'mp'),
       );
       await _settle();
       final movement = cubit.state.movements.single;
       expect(movement.walletId, 'mp');
 
-      cubit.saveMovement(
+      await cubit.saveMovement(
         expenseDraft(method: FinancePaymentMethod.cash, walletId: 'mp'),
         id: movement.id,
       );
@@ -145,7 +158,7 @@ void main() {
     });
 
     test('incomes never store payment fields', () async {
-      cubit.saveMovement(
+      await cubit.saveMovement(
         const FinanceMovementDraft(
           type: FinanceMovementType.income,
           amountCents: 5000000,
@@ -163,42 +176,106 @@ void main() {
   });
 
   group('receipts', () {
-    test('uploads in the background and links the path', () async {
-      cubit.saveMovement(expenseDraft(), newReceiptPath: 'C:/tmp/ticket.jpg');
+    const picked = 'C:/tmp/ticket.jpg';
+
+    test('a new receipt is kept on the phone and flagged as pending', () async {
+      expect(
+        await cubit.saveMovement(expenseDraft(), newReceiptPath: picked),
+        isNull,
+      );
       await _settle();
       final movement = cubit.state.movements.single;
-      expect(harness.receipts.uploads, ['C:/tmp/ticket.jpg']);
-      expect(movement.receiptPath,
-          'users/$testUid/finance_receipts/${movement.id}.jpg');
-      expect(cubit.state.uploadingReceiptIds, isEmpty);
+      expect(movement.receiptPending, isTrue);
+      expect(movement.hasReceipt, isTrue);
+      expect(movement.receiptPath, isNull);
+      expect(harness.localReceipts.files[movement.id], picked);
+      expect(harness.receipts.uploads, isEmpty);
+      expect(cubit.pendingReceiptCount, 1);
+      expect(await cubit.localReceiptPath(movement.id), isNotNull);
     });
 
-    test('a failed upload keeps the movement and reports it', () async {
-      harness.receipts.failUpload = true;
-      cubit.saveMovement(expenseDraft(), newReceiptPath: 'C:/tmp/ticket.jpg');
-      await _settle();
-      expect(cubit.state.movements.single.receiptPath, isNull);
-      expect(cubit.state.feedback?.isError, isTrue);
-    });
-
-    test('deleting a movement deletes its receipt', () async {
-      cubit.saveMovement(expenseDraft(), newReceiptPath: 'C:/tmp/ticket.jpg');
+    test('editing without touching the receipt keeps it pending', () async {
+      await cubit.saveMovement(expenseDraft(), newReceiptPath: picked);
       await _settle();
       final movement = cubit.state.movements.single;
-      cubit.deleteMovement(movement.id);
+      await cubit.saveMovement(expenseDraft(cents: 99), id: movement.id);
+      await _settle();
+      final edited = cubit.state.movements.single;
+      expect(edited.amountCents, 99);
+      expect(edited.receiptPending, isTrue);
+      expect(harness.localReceipts.files, contains(movement.id));
+    });
+
+    test('a failure saving the image locally stops the save', () async {
+      harness.localReceipts.failSave = true;
+      expect(
+        await cubit.saveMovement(expenseDraft(), newReceiptPath: picked),
+        isNotNull,
+      );
       await _settle();
       expect(cubit.state.movements, isEmpty);
-      expect(harness.receipts.deleted, [movement.receiptPath]);
     });
 
-    test('removing the receipt clears it and deletes the file', () async {
-      cubit.saveMovement(expenseDraft(), newReceiptPath: 'C:/tmp/ticket.jpg');
+    test(
+      'uploadPendingReceipts uploads, links and clears the local copy',
+      () async {
+        await cubit.saveMovement(expenseDraft(), newReceiptPath: picked);
+        await _settle();
+        final movement = cubit.state.movements.single;
+
+        final result = await cubit.uploadPendingReceipts();
+        await _settle();
+        expect(result, (uploaded: 1, failed: 0));
+        final synced = cubit.state.movements.single;
+        expect(synced.receiptPending, isFalse);
+        expect(
+          synced.receiptPath,
+          'users/$testUid/finance_receipts/${movement.id}.jpg',
+        );
+        expect(harness.localReceipts.files, isEmpty);
+        expect(cubit.state.uploadingReceiptIds, isEmpty);
+      },
+    );
+
+    test('a failed upload keeps the receipt pending on the phone', () async {
+      harness.receipts.failUpload = true;
+      await cubit.saveMovement(expenseDraft(), newReceiptPath: picked);
+      await _settle();
+      final result = await cubit.uploadPendingReceipts();
+      await _settle();
+      expect(result, (uploaded: 0, failed: 1));
+      final movement = cubit.state.movements.single;
+      expect(movement.receiptPending, isTrue);
+      expect(harness.localReceipts.files, contains(movement.id));
+    });
+
+    test('removing the receipt clears the flag and the local file', () async {
+      await cubit.saveMovement(expenseDraft(), newReceiptPath: picked);
       await _settle();
       final movement = cubit.state.movements.single;
-      cubit.saveMovement(expenseDraft(), id: movement.id, removeReceipt: true);
+      await cubit.saveMovement(
+        expenseDraft(),
+        id: movement.id,
+        removeReceipt: true,
+      );
       await _settle();
-      expect(cubit.state.movements.single.receiptPath, isNull);
-      expect(harness.receipts.deleted, [movement.receiptPath]);
+      expect(cubit.state.movements.single.hasReceipt, isFalse);
+      expect(harness.localReceipts.files, isEmpty);
     });
+
+    test(
+      'deleting a movement deletes its local and uploaded receipt',
+      () async {
+        await cubit.saveMovement(expenseDraft(), newReceiptPath: picked);
+        await _settle();
+        await cubit.uploadPendingReceipts();
+        await _settle();
+        final movement = cubit.state.movements.single;
+        cubit.deleteMovement(movement.id);
+        await _settle();
+        expect(cubit.state.movements, isEmpty);
+        expect(harness.receipts.deleted, [movement.receiptPath]);
+      },
+    );
   });
 }

@@ -37,12 +37,25 @@ abstract class FinanceRepository {
 
   Future<DataState<void>> deleteMovement(String uid, String movementId);
 
-  /// Sets or clears (null) the receipt path of a movement.
+  /// Sets or clears (null) the uploaded receipt path of a movement and clears
+  /// its pending flag.
   Future<DataState<void>> setReceiptPath(
     String uid,
     String movementId,
     String? receiptPath,
   );
+}
+
+/// Receipt images kept on this phone until they can be uploaded.
+abstract class FinanceLocalReceiptRepository {
+  /// Copies the image at [sourcePath] as the receipt of [movementId] and
+  /// returns the saved file path.
+  Future<String> save(String movementId, String sourcePath);
+
+  /// Path of the local receipt of [movementId], or null if there is none.
+  Future<String?> find(String movementId);
+
+  Future<void> delete(String movementId);
 }
 
 /// Receipt images in Firebase Storage.

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:news_app_clean_architecture/core/widgets/app_dialogs.dart';
+import 'package:news_app_clean_architecture/core/widgets/app_feedback.dart';
 import 'package:news_app_clean_architecture/core/widgets/app_state_views.dart';
 import 'package:news_app_clean_architecture/features/finanzas/domain/entities/finance_enums.dart';
 import 'package:news_app_clean_architecture/features/finanzas/domain/entities/finance_period.dart';
@@ -44,6 +45,7 @@ class FinanceSettingsPage extends StatelessWidget {
           return Scaffold(
             appBar: AppBar(
               title: const Text('Configuración'),
+              actions: const [_UploadReceiptsButton()],
               bottom: const TabBar(
                 isScrollable: true,
                 tabs: [
@@ -211,6 +213,80 @@ class _WalletsList extends StatelessWidget {
               ),
             );
           },
+        );
+      },
+    );
+  }
+}
+
+/// Uploads the receipts that are saved only on this phone. Shows how many
+/// are pending; hidden when there are none.
+class _UploadReceiptsButton extends StatefulWidget {
+  const _UploadReceiptsButton();
+
+  @override
+  State<_UploadReceiptsButton> createState() => _UploadReceiptsButtonState();
+}
+
+class _UploadReceiptsButtonState extends State<_UploadReceiptsButton> {
+  bool _uploading = false;
+
+  Future<void> _upload(BuildContext context, int pending) async {
+    final confirmed = await showConfirmationDialog(
+      context,
+      title: 'Subir comprobantes',
+      message:
+          'Hay $pending ${pending == 1 ? 'comprobante guardado' : 'comprobantes guardados'} '
+          'solo en este teléfono. ¿Subirlos a la nube ahora?',
+      confirmLabel: 'Subir',
+    );
+    if (!confirmed || !context.mounted) return;
+    setState(() => _uploading = true);
+    final result = await context.read<FinanzasCubit>().uploadPendingReceipts();
+    if (!mounted || !context.mounted) return;
+    setState(() => _uploading = false);
+    if (result.failed == 0) {
+      showAppSnackBar(
+        context,
+        message: 'Se subieron ${result.uploaded} comprobantes.',
+        variant: AppSnackBarVariant.success,
+      );
+    } else {
+      showAppSnackBar(
+        context,
+        message:
+            'Se subieron ${result.uploaded} y fallaron ${result.failed}. '
+            'Siguen guardados en el teléfono; probá más tarde.',
+        variant: AppSnackBarVariant.error,
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<FinanzasCubit, FinanzasState>(
+      buildWhen: (previous, current) => previous.movements != current.movements,
+      builder: (context, state) {
+        final pending = state.movements.where((m) => m.receiptPending).length;
+        if (pending == 0) return const SizedBox.shrink();
+        if (_uploading) {
+          return const Padding(
+            padding: EdgeInsets.all(16),
+            child: SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+          );
+        }
+        return IconButton(
+          key: const Key('finance_upload_receipts'),
+          tooltip: 'Subir comprobantes ($pending)',
+          onPressed: () => _upload(context, pending),
+          icon: Badge(
+            label: Text('$pending'),
+            child: const Icon(Icons.cloud_upload_outlined),
+          ),
         );
       },
     );

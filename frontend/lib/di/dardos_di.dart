@@ -37,9 +37,7 @@ Future<void> registerDardosDependencies(GetIt sl) async {
     ),
   );
 
-  sl.registerFactory(
-    () => DardosMultiGameBloc(sl<DardosGameRepository>()),
-  );
+  sl.registerFactory(() => DardosMultiGameBloc(sl<DardosGameRepository>()));
 
   sl.registerFactory(
     () => DardosGameBloc(repository: sl<DardosGameRepository>()),

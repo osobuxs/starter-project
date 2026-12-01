@@ -70,7 +70,7 @@ class FinanceMovementTile extends StatelessWidget {
               height: 14,
               child: CircularProgressIndicator(strokeWidth: 2),
             ),
-          ] else if (movement.receiptPath != null) ...[
+          ] else if (movement.hasReceipt) ...[
             const SizedBox(width: 4),
             const Icon(
               Icons.attach_file,

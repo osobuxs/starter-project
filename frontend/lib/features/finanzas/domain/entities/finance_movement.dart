@@ -25,8 +25,13 @@ class FinanceMovement extends Equatable {
   final String? walletId;
   final String? recipient;
 
-  /// Storage path of the receipt image.
+  /// Storage path of the receipt image, once uploaded.
   final String? receiptPath;
+
+  /// True while the receipt only exists on this phone (saved locally, not
+  /// uploaded to Storage yet). Pending receipts are uploaded later with
+  /// "Subir comprobantes" in the settings screen.
+  final bool receiptPending;
 
   const FinanceMovement({
     required this.id,
@@ -41,9 +46,13 @@ class FinanceMovement extends Equatable {
     this.walletId,
     this.recipient,
     this.receiptPath,
+    this.receiptPending = false,
   });
 
   bool get isExpense => type == FinanceMovementType.expense;
+
+  /// Whether the movement has a receipt, uploaded or only on this phone.
+  bool get hasReceipt => receiptPath != null || receiptPending;
 
   FinanceMovement copyWith({
     int? amountCents,
@@ -58,6 +67,7 @@ class FinanceMovement extends Equatable {
     bool clearRecipient = false,
     String? receiptPath,
     bool clearReceipt = false,
+    bool? receiptPending,
   }) {
     return FinanceMovement(
       id: id,
@@ -72,6 +82,7 @@ class FinanceMovement extends Equatable {
       walletId: clearWallet ? null : (walletId ?? this.walletId),
       recipient: clearRecipient ? null : (recipient ?? this.recipient),
       receiptPath: clearReceipt ? null : (receiptPath ?? this.receiptPath),
+      receiptPending: receiptPending ?? this.receiptPending,
     );
   }
 
@@ -89,5 +100,6 @@ class FinanceMovement extends Equatable {
     walletId,
     recipient,
     receiptPath,
+    receiptPending,
   ];
 }

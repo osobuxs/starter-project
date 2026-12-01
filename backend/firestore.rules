@@ -139,7 +139,9 @@ service cloud.firestore {
           ? (d.walletId is string && d.walletId.size() > 0)
           : d.walletId == null)
         && (d.recipient == null || (d.recipient is string && d.recipient.size() <= 60))
-        && (d.receiptPath == null || (d.receiptPath is string && d.receiptPath.size() <= 200));
+        && (d.receiptPath == null || (d.receiptPath is string && d.receiptPath.size() <= 200))
+        // Receipt saved only on the phone, waiting to be uploaded.
+        && (!('receiptPending' in d) || d.receiptPending is bool);
     }
 
     function isValidFinanceMovement() {
@@ -160,7 +162,7 @@ service cloud.firestore {
         && d.updatedAt is timestamp
         && (d.type == 'income'
           ? d.keys().hasOnly(base)
-          : (d.keys().hasOnly(base.concat(['paymentMethod', 'walletId', 'recipient', 'receiptPath']))
+          : (d.keys().hasOnly(base.concat(['paymentMethod', 'walletId', 'recipient', 'receiptPath', 'receiptPending']))
             && isValidFinanceExpenseFields(d)));
     }
 

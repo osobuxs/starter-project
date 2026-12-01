@@ -128,6 +128,8 @@ class FinanceRepositoryImpl implements FinanceRepository {
   ) => _write(
     () => _movements(uid).doc(movementId).update({
       'receiptPath': receiptPath,
+      // Deleted rather than set to false: valid for old and new rules.
+      'receiptPending': FieldValue.delete(),
       'updatedAt': Timestamp.now(),
     }),
   );

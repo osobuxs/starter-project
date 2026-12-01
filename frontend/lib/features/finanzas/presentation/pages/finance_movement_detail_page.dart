@@ -189,11 +189,8 @@ class FinanceMovementDetailPage extends StatelessWidget {
                       Text('Subiendo…'),
                     ],
                   )
-                else if (movement.receiptPath != null)
-                  FinanceReceiptImage(
-                    receiptPath: movement.receiptPath!,
-                    height: 260,
-                  )
+                else if (movement.hasReceipt)
+                  FinanceReceiptImage(movement: movement, height: 260)
                 else
                   const Text('Sin comprobante.'),
               ],

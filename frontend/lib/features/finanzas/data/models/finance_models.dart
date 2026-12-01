@@ -79,6 +79,9 @@ class FinanceMovementModel {
         'recipient': _optionalText(movement.recipient),
         'receiptPath': movement.receiptPath,
       });
+      // Only written while true, so expenses without a pending receipt stay
+      // valid for rules deployed before this field existed.
+      if (movement.receiptPending) json['receiptPending'] = true;
     }
     return json;
   }
@@ -102,6 +105,7 @@ class FinanceMovementModel {
       walletId: isExpense ? json['walletId'] as String? : null,
       recipient: isExpense ? _optionalText(json['recipient']) : null,
       receiptPath: isExpense ? json['receiptPath'] as String? : null,
+      receiptPending: isExpense && json['receiptPending'] == true,
     );
   }
 }

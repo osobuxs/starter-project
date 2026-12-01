@@ -82,6 +82,7 @@ class _FinanceMovementFormPageState extends State<FinanceMovementFormPage> {
   String? _newReceiptPath;
   bool _removeReceipt = false;
   bool _submitted = false;
+  bool _saving = false;
 
   bool get _isExpense => widget.type == FinanceMovementType.expense;
 
@@ -213,13 +214,15 @@ class _FinanceMovementFormPageState extends State<FinanceMovementFormPage> {
     });
   }
 
-  void _save() {
+  Future<void> _save() async {
+    if (_saving) return;
     _amount.text = FinanceMoney.completeInput(_amount.text);
     setState(() => _submitted = true);
     final fieldsValid = _formKey.currentState!.validate();
     if (!fieldsValid || _dateError != null) return;
 
-    final error = context.read<FinanzasCubit>().saveMovement(
+    setState(() => _saving = true);
+    final error = await context.read<FinanzasCubit>().saveMovement(
       FinanceMovementDraft(
         type: widget.type,
         amountCents: FinanceMoney.parseInput(_amount.text),
@@ -234,6 +237,8 @@ class _FinanceMovementFormPageState extends State<FinanceMovementFormPage> {
       newReceiptPath: _isExpense ? _newReceiptPath : null,
       removeReceipt: _isExpense && _removeReceipt,
     );
+    if (!mounted) return;
+    setState(() => _saving = false);
     if (error != null) {
       showAppSnackBar(
         context,
@@ -520,9 +525,12 @@ class _FinanceMovementFormPageState extends State<FinanceMovementFormPage> {
   }
 
   Widget _receiptField() {
-    final existingPath = widget.existing?.receiptPath;
+    final existing = widget.existing;
     final showExisting =
-        _newReceiptPath == null && !_removeReceipt && existingPath != null;
+        _newReceiptPath == null &&
+        !_removeReceipt &&
+        existing != null &&
+        existing.hasReceipt;
     final hasImage = _newReceiptPath != null || showExisting;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -543,7 +551,7 @@ class _FinanceMovementFormPageState extends State<FinanceMovementFormPage> {
             ),
           )
         else if (showExisting)
-          FinanceReceiptImage(receiptPath: existingPath),
+          FinanceReceiptImage(movement: existing!),
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,

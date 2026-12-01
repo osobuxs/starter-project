@@ -46,28 +46,43 @@ void main() {
   test('occurredAt rejects future dates and dates before 2000', () {
     final now = DateTime(2026, 11, 29, 12);
     expect(FinanceValidators.occurredAt(null, now), isNotNull);
-    expect(FinanceValidators.occurredAt(DateTime(1999, 12, 31), now), isNotNull);
-    expect(FinanceValidators.occurredAt(DateTime(2026, 11, 29, 12, 1), now),
-        isNotNull);
-    expect(FinanceValidators.occurredAt(DateTime(2026, 11, 29, 11), now), isNull);
+    expect(
+      FinanceValidators.occurredAt(DateTime(1999, 12, 31), now),
+      isNotNull,
+    );
+    expect(
+      FinanceValidators.occurredAt(DateTime(2026, 11, 29, 12, 1), now),
+      isNotNull,
+    );
+    expect(
+      FinanceValidators.occurredAt(DateTime(2026, 11, 29, 11), now),
+      isNull,
+    );
   });
 
   test('wallet is required only for transfers', () {
     expect(FinanceValidators.wallet(FinancePaymentMethod.cash, null), isNull);
-    expect(FinanceValidators.wallet(FinancePaymentMethod.transfer, null),
-        isNotNull);
-    expect(FinanceValidators.wallet(FinancePaymentMethod.transfer, 'w1'), isNull);
+    expect(
+      FinanceValidators.wallet(FinancePaymentMethod.transfer, null),
+      isNotNull,
+    );
+    expect(
+      FinanceValidators.wallet(FinancePaymentMethod.transfer, 'w1'),
+      isNull,
+    );
     expect(FinanceValidators.paymentMethod(null), isNotNull);
   });
 
-  test('isDuplicateName compares normalized names, skipping the edited item', () {
-    final existing = [
-      (id: 'a', name: 'Kiosco'),
-      (id: 'b', name: 'Alquiler'),
-    ];
-    expect(FinanceValidators.isDuplicateName('kiósco ', existing), isTrue);
-    expect(FinanceValidators.isDuplicateName('Kiosco', existing, ownId: 'a'),
-        isFalse);
-    expect(FinanceValidators.isDuplicateName('Super', existing), isFalse);
-  });
+  test(
+    'isDuplicateName compares normalized names, skipping the edited item',
+    () {
+      final existing = [(id: 'a', name: 'Kiosco'), (id: 'b', name: 'Alquiler')];
+      expect(FinanceValidators.isDuplicateName('kiósco ', existing), isTrue);
+      expect(
+        FinanceValidators.isDuplicateName('Kiosco', existing, ownId: 'a'),
+        isFalse,
+      );
+      expect(FinanceValidators.isDuplicateName('Super', existing), isFalse);
+    },
+  );
 }

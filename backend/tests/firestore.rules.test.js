@@ -335,6 +335,15 @@ describe('finanzas rules', () => {
     await assertFails(setDoc(doc(db, movementPath), expense({ hacked: true })));
   });
 
+  test('expenses can flag a receipt pending upload, incomes cannot', async () => {
+    const db = testEnv.authenticatedContext('user-1').firestore();
+    await assertSucceeds(setDoc(doc(db, movementPath), expense({ receiptPending: true })));
+    await assertFails(setDoc(doc(db, movementPath), expense({ receiptPending: 'yes' })));
+    await assertFails(
+      setDoc(doc(db, 'users/user-1/finance_movements/i-1'), income({ receiptPending: true })),
+    );
+  });
+
   test('owner can attach a receipt path with a partial update', async () => {
     await seedDoc(movementPath, expense());
     const db = testEnv.authenticatedContext('user-1').firestore();

@@ -18,9 +18,7 @@ Future<void> registerLaLobaDependencies(GetIt sl) async {
   );
 
   // Repositories
-  sl.registerLazySingleton<GameRepository>(
-    () => GameRepositoryImpl(sl()),
-  );
+  sl.registerLazySingleton<GameRepository>(() => GameRepositoryImpl(sl()));
 
   sl.registerLazySingleton<ParticipantRepository>(
     () => ParticipantRepositoryImpl(sl<FirebaseFirestore>()),
@@ -32,10 +30,7 @@ Future<void> registerLaLobaDependencies(GetIt sl) async {
   sl.registerFactory(() => MultiGameBloc(sl<GameRepository>()));
 
   sl.registerFactory(
-    () => ParticipantBloc(
-      sl<ParticipantRepository>(),
-      sl<FirebaseAuth>(),
-    ),
+    () => ParticipantBloc(sl<ParticipantRepository>(), sl<FirebaseAuth>()),
   );
 
   sl.registerFactory(() => BottomNavBloc());

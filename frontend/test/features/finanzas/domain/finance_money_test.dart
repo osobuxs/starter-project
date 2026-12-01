@@ -67,8 +67,10 @@ void main() {
 
     test('round-trips with toInput', () {
       expect(FinanceMoney.toInput(123456), '1.234,56');
-      expect(FinanceMoney.parseInput(FinanceMoney.toInput(98765432101)),
-          98765432101);
+      expect(
+        FinanceMoney.parseInput(FinanceMoney.toInput(98765432101)),
+        98765432101,
+      );
     });
   });
 

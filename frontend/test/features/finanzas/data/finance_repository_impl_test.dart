@@ -21,27 +21,24 @@ void main() {
     String id = 'm1',
     FinancePaymentMethod method = FinancePaymentMethod.transfer,
     String? walletId = 'w1',
-  }) =>
-      FinanceMovement(
-        id: id,
-        type: FinanceMovementType.expense,
-        amountCents: 123456,
-        categoryId: 'c1',
-        description: '  Alquiler noviembre  ',
-        occurredAt: at,
-        createdAt: at,
-        updatedAt: at,
-        paymentMethod: method,
-        walletId: walletId,
-        recipient: ' Juan ',
-      );
+  }) => FinanceMovement(
+    id: id,
+    type: FinanceMovementType.expense,
+    amountCents: 123456,
+    categoryId: 'c1',
+    description: '  Alquiler noviembre  ',
+    occurredAt: at,
+    createdAt: at,
+    updatedAt: at,
+    paymentMethod: method,
+    walletId: walletId,
+    recipient: ' Juan ',
+  );
 
   test('stores data under users/{uid} with the documented schema', () async {
     await repository.saveMovement('u1', expense());
 
-    final doc = await firestore
-        .doc('users/u1/finance_movements/m1')
-        .get();
+    final doc = await firestore.doc('users/u1/finance_movements/m1').get();
     final data = doc.data()!;
     expect(data['type'], 'expense');
     expect(data['amountCents'], 123456);
@@ -57,8 +54,8 @@ void main() {
       'u1',
       expense(method: FinancePaymentMethod.cash, walletId: 'w1'),
     );
-    final data =
-        (await firestore.doc('users/u1/finance_movements/m1').get()).data()!;
+    final data = (await firestore.doc('users/u1/finance_movements/m1').get())
+        .data()!;
     expect(data['paymentMethod'], 'cash');
     expect(data['walletId'], isNull);
   });
@@ -77,8 +74,8 @@ void main() {
         updatedAt: at,
       ),
     );
-    final data =
-        (await firestore.doc('users/u1/finance_movements/i1').get()).data()!;
+    final data = (await firestore.doc('users/u1/finance_movements/i1').get())
+        .data()!;
     expect(data.containsKey('paymentMethod'), isFalse);
     expect(data.containsKey('walletId'), isFalse);
   });
@@ -124,8 +121,8 @@ void main() {
         createdAt: at,
       ),
     );
-    final data =
-        (await firestore.doc('users/u1/finance_categories/b').get()).data()!;
+    final data = (await firestore.doc('users/u1/finance_categories/b').get())
+        .data()!;
     expect(data['nameKey'], 'kiosco');
 
     final state = await repository.watchCategories('u1').first;
@@ -139,8 +136,10 @@ void main() {
     await repository.saveWallet('u1', wallet);
     await repository.saveWallet('u1', wallet.copyWith(name: 'Mercado Pago'));
     var state = await repository.watchWallets('u1').first;
-    expect((state as DataSuccess<List<FinanceWallet>>).data!.single.name,
-        'Mercado Pago');
+    expect(
+      (state as DataSuccess<List<FinanceWallet>>).data!.single.name,
+      'Mercado Pago',
+    );
 
     await repository.deleteWallet('u1', 'w1');
     state = await repository.watchWallets('u1').first;
@@ -149,9 +148,13 @@ void main() {
 
   test('setReceiptPath sets and clears the receipt', () async {
     await repository.saveMovement('u1', expense());
-    await repository.setReceiptPath('u1', 'm1', 'users/u1/finance_receipts/m1.jpg');
-    var data =
-        (await firestore.doc('users/u1/finance_movements/m1').get()).data()!;
+    await repository.setReceiptPath(
+      'u1',
+      'm1',
+      'users/u1/finance_receipts/m1.jpg',
+    );
+    var data = (await firestore.doc('users/u1/finance_movements/m1').get())
+        .data()!;
     expect(data['receiptPath'], 'users/u1/finance_receipts/m1.jpg');
 
     await repository.setReceiptPath('u1', 'm1', null);
