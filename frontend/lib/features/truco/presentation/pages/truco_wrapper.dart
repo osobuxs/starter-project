@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:news_app_clean_architecture/core/widgets/app_section_scaffold.dart';
+import 'package:news_app_clean_architecture/core/widgets/app_swipe_pages.dart';
 import 'package:news_app_clean_architecture/features/truco/presentation/pages/truco_iniciar_tab.dart';
 import 'package:news_app_clean_architecture/features/truco/presentation/pages/truco_players_tab.dart';
 import 'package:news_app_clean_architecture/features/truco/presentation/pages/truco_ranking_tab.dart';
@@ -30,8 +31,9 @@ class _TrucoWrapperState extends State<TrucoWrapper> {
       body: Column(
         children: [
           Expanded(
-            child: IndexedStack(
+            child: AppSwipePages(
               index: _tabIndex,
+              onPageChanged: (index) => setState(() => _tabIndex = index),
               children: [
                 const TrucoIniciarTab(),
                 TrucoPlayersTab(
@@ -68,9 +70,8 @@ class _TrucoWrapperState extends State<TrucoWrapper> {
   }
 
   void _openPlayer(BuildContext context, String playerId) {
-    Navigator.of(context).pushNamed(
-      TrucoRouteNames.playerDetail,
-      arguments: playerId,
-    );
+    Navigator.of(
+      context,
+    ).pushNamed(TrucoRouteNames.playerDetail, arguments: playerId);
   }
 }

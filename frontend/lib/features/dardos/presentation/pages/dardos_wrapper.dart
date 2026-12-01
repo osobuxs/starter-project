@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:news_app_clean_architecture/core/navigation/route_names.dart';
 import 'package:news_app_clean_architecture/core/widgets/app_section_scaffold.dart';
+import 'package:news_app_clean_architecture/core/widgets/app_swipe_pages.dart';
 import 'package:news_app_clean_architecture/features/dardos/presentation/bloc/dardos_bottom_nav/dardos_bottom_nav_bloc.dart';
 import 'package:news_app_clean_architecture/features/dardos/presentation/bloc/dardos_bottom_nav/dardos_bottom_nav_event.dart';
 import 'package:news_app_clean_architecture/features/dardos/presentation/bloc/dardos_bottom_nav/dardos_bottom_nav_state.dart';
@@ -31,19 +32,20 @@ class DardosWrapper extends StatelessWidget {
           body: Column(
             children: [
               Expanded(
-                child: IndexedStack(
+                child: AppSwipePages(
                   index: state.currentTabIndex,
-                  children: const [
-                    IniciarTab(),
-                    JugadoresTab(),
-                    RankingTab(),
-                  ],
+                  onPageChanged: (index) => context
+                      .read<DardosBottomNavBloc>()
+                      .add(ChangeTabEvent(index)),
+                  children: const [IniciarTab(), JugadoresTab(), RankingTab()],
                 ),
               ),
               BottomNavigationBar(
                 currentIndex: state.currentTabIndex,
                 onTap: (index) {
-                  context.read<DardosBottomNavBloc>().add(ChangeTabEvent(index));
+                  context.read<DardosBottomNavBloc>().add(
+                    ChangeTabEvent(index),
+                  );
                 },
                 items: const [
                   BottomNavigationBarItem(

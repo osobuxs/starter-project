@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:news_app_clean_architecture/core/widgets/app_feedback.dart';
 import 'package:news_app_clean_architecture/core/widgets/app_section_scaffold.dart';
+import 'package:news_app_clean_architecture/core/widgets/app_swipe_pages.dart';
 import 'package:news_app_clean_architecture/core/widgets/app_state_views.dart';
 import 'package:news_app_clean_architecture/features/finanzas/domain/entities/finance_enums.dart';
 import 'package:news_app_clean_architecture/features/finanzas/presentation/bloc/finanzas_cubit.dart';
@@ -74,8 +75,9 @@ class _FinanzasWrapperState extends State<FinanzasWrapper> {
             return Column(
               children: [
                 Expanded(
-                  child: IndexedStack(
+                  child: AppSwipePages(
                     index: _tabIndex,
+                    onPageChanged: (index) => setState(() => _tabIndex = index),
                     children: const [
                       FinanceMovementsTab(type: FinanceMovementType.income),
                       FinanceMovementsTab(type: FinanceMovementType.expense),
