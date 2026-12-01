@@ -14,11 +14,22 @@ enum FinanceMovementType {
 /// How an expense was paid.
 enum FinancePaymentMethod {
   cash('cash'),
-  transfer('transfer');
+  transfer('transfer'),
+  debit('debit');
 
   final String wireName;
 
   const FinancePaymentMethod(this.wireName);
+
+  /// Transfers and debit payments always say which wallet paid.
+  bool get usesWallet => this != cash;
+
+  /// Name shown in the app and in the Excel export.
+  String get label => switch (this) {
+    cash => 'Efectivo',
+    transfer => 'Transferencia',
+    debit => 'Débito',
+  };
 
   static FinancePaymentMethod? fromWire(String? value) {
     for (final method in values) {

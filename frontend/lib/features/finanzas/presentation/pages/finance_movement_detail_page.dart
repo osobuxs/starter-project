@@ -63,8 +63,7 @@ class FinanceMovementDetailPage extends StatelessWidget {
         }
         final isExpense = movement.isExpense;
         final category = state.categoryById(movement.categoryId);
-        final isTransfer =
-            movement.paymentMethod == FinancePaymentMethod.transfer;
+        final method = movement.paymentMethod ?? FinancePaymentMethod.cash;
 
         return Scaffold(
           appBar: AppBar(
@@ -136,17 +135,13 @@ class FinanceMovementDetailPage extends StatelessWidget {
                     ),
                     if (isExpense) ...[
                       ListTile(
-                        leading: Icon(
-                          isTransfer
-                              ? Icons.account_balance
-                              : Icons.payments_outlined,
-                        ),
+                        leading: Icon(financePaymentIcon(method)),
                         title: const Text('Medio de pago'),
                         subtitle: Text(
-                          isTransfer
-                              ? 'Transferencia · '
+                          method.usesWallet
+                              ? '${method.label} · '
                                     '${state.walletById(movement.walletId)?.name ?? deletedWalletLabel}'
-                              : 'Efectivo',
+                              : method.label,
                         ),
                       ),
                       if (movement.recipient != null)

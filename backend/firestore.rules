@@ -134,8 +134,9 @@ service cloud.firestore {
     }
 
     function isValidFinanceExpenseFields(d) {
-      return d.paymentMethod in ['cash', 'transfer']
-        && (d.paymentMethod == 'transfer'
+      // Transfers and debit name the wallet that paid; cash never does.
+      return d.paymentMethod in ['cash', 'transfer', 'debit']
+        && (d.paymentMethod != 'cash'
           ? (d.walletId is string && d.walletId.size() > 0)
           : d.walletId == null)
         && (d.recipient == null || (d.recipient is string && d.recipient.size() <= 60))

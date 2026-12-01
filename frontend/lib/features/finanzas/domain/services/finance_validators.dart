@@ -108,9 +108,9 @@ class FinanceValidators {
       value == null ? 'Elegí el medio de pago.' : null;
 
   static String? wallet(FinancePaymentMethod? method, String? walletId) {
-    if (method != FinancePaymentMethod.transfer) return null;
+    if (method == null || !method.usesWallet) return null;
     return (walletId == null || walletId.isEmpty)
-        ? 'Elegí la billetera de la transferencia.'
+        ? 'Elegí la billetera con la que pagaste.'
         : null;
   }
 

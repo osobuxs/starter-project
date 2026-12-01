@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
-/// Account or app used to pay a transfer (for example, "Mercado Pago").
+/// Account, card or app used to pay by transfer or debit (for example,
+/// "Mercado Pago").
 class FinanceWallet extends Equatable {
   final String id;
   final String name;

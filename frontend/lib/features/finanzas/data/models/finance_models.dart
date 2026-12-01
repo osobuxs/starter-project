@@ -73,9 +73,7 @@ class FinanceMovementModel {
       final method = movement.paymentMethod ?? FinancePaymentMethod.cash;
       json.addAll({
         'paymentMethod': method.wireName,
-        'walletId': method == FinancePaymentMethod.transfer
-            ? movement.walletId
-            : null,
+        'walletId': method.usesWallet ? movement.walletId : null,
         'recipient': _optionalText(movement.recipient),
         'receiptPath': movement.receiptPath,
       });

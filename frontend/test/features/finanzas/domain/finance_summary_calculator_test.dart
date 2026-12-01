@@ -136,7 +136,8 @@ void main() {
     test('splits expenses by payment method and wallet', () {
       expect(summary.cashCents, 10050);
       expect(summary.transferCents, 30009950);
-      expect(summary.transferByWallet.map((w) => w.name), [
+      expect(summary.debitCents, 0);
+      expect(summary.byWallet.map((w) => w.name), [
         'Mercado Pago',
         deletedWalletLabel,
       ]);
@@ -169,5 +170,39 @@ void main() {
     expect(summary.comparedTotals, isNull);
     expect(summary.expenseByCategory.first.comparedCents, isNull);
     expect(summary.totals.incomeCents, 180000000);
+  });
+
+  test('debit counts apart and joins transfers in the per-wallet split', () {
+    final summary = FinanceSummaryCalculator.compute(
+      movements: [
+        _move(
+          't',
+          _out,
+          1000,
+          'kiosco',
+          DateTime(2026, 11, 1),
+          method: FinancePaymentMethod.transfer,
+          walletId: 'mp',
+        ),
+        _move(
+          'd',
+          _out,
+          250,
+          'kiosco',
+          DateTime(2026, 11, 2),
+          method: FinancePaymentMethod.debit,
+          walletId: 'mp',
+        ),
+        _move('c', _out, 100, 'kiosco', DateTime(2026, 11, 3)),
+      ],
+      categories: categories,
+      wallets: wallets,
+      period: const MonthPeriod(2026, 11),
+    );
+    expect(summary.cashCents, 100);
+    expect(summary.transferCents, 1000);
+    expect(summary.debitCents, 250);
+    expect(summary.byWallet.single.name, 'Mercado Pago');
+    expect(summary.byWallet.single.amountCents, 1250);
   });
 }

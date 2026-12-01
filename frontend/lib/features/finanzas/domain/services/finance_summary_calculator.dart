@@ -66,7 +66,8 @@ class FinanceCategoryShare extends Equatable {
   ];
 }
 
-/// Spent amount with one wallet (null id = deleted wallet).
+/// Spent amount with one wallet, by transfer or debit (null id = deleted
+/// wallet).
 class FinanceWalletShare extends Equatable {
   final String? walletId;
   final String name;
@@ -94,7 +95,10 @@ class FinanceSummary extends Equatable {
   final List<FinanceCategoryShare> expenseByCategory;
   final int cashCents;
   final int transferCents;
-  final List<FinanceWalletShare> transferByWallet;
+  final int debitCents;
+
+  /// Transfers and debit payments grouped by wallet.
+  final List<FinanceWalletShare> byWallet;
 
   /// Movements of [period], newest first.
   final List<FinanceMovement> movements;
@@ -108,7 +112,8 @@ class FinanceSummary extends Equatable {
     required this.expenseByCategory,
     required this.cashCents,
     required this.transferCents,
-    required this.transferByWallet,
+    required this.debitCents,
+    required this.byWallet,
     required this.movements,
   });
 
@@ -125,7 +130,8 @@ class FinanceSummary extends Equatable {
     expenseByCategory,
     cashCents,
     transferCents,
-    transferByWallet,
+    debitCents,
+    byWallet,
     movements,
   ];
 }
@@ -190,15 +196,22 @@ class FinanceSummaryCalculator {
 
     var cash = 0;
     var transfer = 0;
+    var debit = 0;
     final byWallet = <String?, int>{};
     for (final m in current) {
       if (!m.isExpense) continue;
-      if (m.paymentMethod == FinancePaymentMethod.transfer) {
-        transfer += m.amountCents;
+      final method = m.paymentMethod ?? FinancePaymentMethod.cash;
+      switch (method) {
+        case FinancePaymentMethod.cash:
+          cash += m.amountCents;
+        case FinancePaymentMethod.transfer:
+          transfer += m.amountCents;
+        case FinancePaymentMethod.debit:
+          debit += m.amountCents;
+      }
+      if (method.usesWallet) {
         final key = walletsById.containsKey(m.walletId) ? m.walletId : null;
         byWallet[key] = (byWallet[key] ?? 0) + m.amountCents;
-      } else {
-        cash += m.amountCents;
       }
     }
 
@@ -235,7 +248,8 @@ class FinanceSummaryCalculator {
       ),
       cashCents: cash,
       transferCents: transfer,
-      transferByWallet: walletShares,
+      debitCents: debit,
+      byWallet: walletShares,
       movements: current,
     );
   }

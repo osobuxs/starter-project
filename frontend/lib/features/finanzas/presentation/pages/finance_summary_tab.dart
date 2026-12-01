@@ -418,10 +418,18 @@ class _FinanceSummaryTabState extends State<FinanceSummaryTab> {
               style: Theme.of(context).textTheme.titleSmall,
             ),
             const SizedBox(height: 4),
-            row('Efectivo', summary.cashCents),
-            row('Transferencia', summary.transferCents),
-            for (final wallet in summary.transferByWallet)
-              row(wallet.name, wallet.amountCents, indent: true),
+            row(FinancePaymentMethod.cash.label, summary.cashCents),
+            row(FinancePaymentMethod.transfer.label, summary.transferCents),
+            row(FinancePaymentMethod.debit.label, summary.debitCents),
+            if (summary.byWallet.isNotEmpty) ...[
+              const Divider(),
+              Text(
+                'Transferencias y débito por billetera',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+              for (final wallet in summary.byWallet)
+                row(wallet.name, wallet.amountCents, indent: true),
+            ],
           ],
         ),
       ),

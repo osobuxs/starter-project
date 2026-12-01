@@ -278,7 +278,7 @@ class FinanzasCubit extends Cubit<FinanzasState> {
 
     final existing = id == null ? null : state.movementById(id);
     final movementId = existing?.id ?? _repository.newMovementId(uid);
-    final isTransfer = draft.paymentMethod == FinancePaymentMethod.transfer;
+    final usesWallet = draft.paymentMethod?.usesWallet ?? false;
     final recipient = draft.recipient?.trim();
     final oldRemote = existing?.receiptPath;
     final replacing = isExpense && newReceiptPath != null;
@@ -306,7 +306,7 @@ class FinanzasCubit extends Cubit<FinanzasState> {
       createdAt: existing?.createdAt ?? now,
       updatedAt: now,
       paymentMethod: isExpense ? draft.paymentMethod : null,
-      walletId: isExpense && isTransfer ? draft.walletId : null,
+      walletId: isExpense && usesWallet ? draft.walletId : null,
       recipient: isExpense && recipient != null && recipient.isNotEmpty
           ? recipient
           : null,

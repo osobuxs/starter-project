@@ -461,17 +461,15 @@ class _FinanceMovementFormPageState extends State<FinanceMovementFormPage> {
         SegmentedButton<FinancePaymentMethod>(
           key: const Key('finance_payment_method'),
           emptySelectionAllowed: true,
-          segments: const [
-            ButtonSegment(
-              value: FinancePaymentMethod.cash,
-              icon: Icon(Icons.payments_outlined),
-              label: Text('Efectivo'),
-            ),
-            ButtonSegment(
-              value: FinancePaymentMethod.transfer,
-              icon: Icon(Icons.account_balance),
-              label: Text('Transferencia'),
-            ),
+          // Labels only: three icons plus labels do not fit narrow phones.
+          showSelectedIcon: false,
+          segments: [
+            for (final method in FinancePaymentMethod.values)
+              ButtonSegment(
+                value: method,
+                tooltip: method.label,
+                label: Text(method.label),
+              ),
           ],
           selected: {?_paymentMethod},
           onSelectionChanged: (selection) => setState(
@@ -486,7 +484,7 @@ class _FinanceMovementFormPageState extends State<FinanceMovementFormPage> {
               style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
           ),
-        if (_paymentMethod == FinancePaymentMethod.transfer) ...[
+        if (_paymentMethod?.usesWallet ?? false) ...[
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
             key: const Key('finance_wallet'),
@@ -551,7 +549,7 @@ class _FinanceMovementFormPageState extends State<FinanceMovementFormPage> {
             ),
           )
         else if (showExisting)
-          FinanceReceiptImage(movement: existing!),
+          FinanceReceiptImage(movement: existing),
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,

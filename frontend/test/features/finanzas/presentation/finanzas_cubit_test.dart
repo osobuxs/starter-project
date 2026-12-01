@@ -157,6 +157,25 @@ void main() {
       expect(edited.createdAt, movement.createdAt);
     });
 
+    test('debit requires and keeps its wallet', () async {
+      expect(
+        await cubit.saveMovement(
+          expenseDraft(method: FinancePaymentMethod.debit),
+        ),
+        isNotNull,
+      );
+      expect(
+        await cubit.saveMovement(
+          expenseDraft(method: FinancePaymentMethod.debit, walletId: 'mp'),
+        ),
+        isNull,
+      );
+      await _settle();
+      final movement = cubit.state.movements.single;
+      expect(movement.paymentMethod, FinancePaymentMethod.debit);
+      expect(movement.walletId, 'mp');
+    });
+
     test('incomes never store payment fields', () async {
       await cubit.saveMovement(
         const FinanceMovementDraft(

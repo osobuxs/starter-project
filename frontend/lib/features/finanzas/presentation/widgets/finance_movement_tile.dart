@@ -53,14 +53,12 @@ class FinanceMovementTile extends StatelessWidget {
           if (isExpense) ...[
             const SizedBox(width: 6),
             Icon(
-              movement.paymentMethod == FinancePaymentMethod.transfer
-                  ? Icons.account_balance
-                  : Icons.payments_outlined,
+              financePaymentIcon(
+                movement.paymentMethod ?? FinancePaymentMethod.cash,
+              ),
               size: 16,
               semanticLabel:
-                  movement.paymentMethod == FinancePaymentMethod.transfer
-                  ? 'Transferencia'
-                  : 'Efectivo',
+                  (movement.paymentMethod ?? FinancePaymentMethod.cash).label,
             ),
           ],
           if (uploadingReceipt) ...[

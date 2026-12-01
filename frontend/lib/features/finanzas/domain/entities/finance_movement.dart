@@ -21,7 +21,8 @@ class FinanceMovement extends Equatable {
 
   final FinancePaymentMethod? paymentMethod;
 
-  /// Required for transfers, null for cash. May point to a deleted wallet.
+  /// Required for transfers and debit, null for cash. May point to a deleted
+  /// wallet.
   final String? walletId;
   final String? recipient;
 

@@ -94,7 +94,8 @@ class FinanceExcelExporter {
     ]);
     for (final m in summary.movements) {
       final at = m.occurredAt;
-      final isTransfer = m.paymentMethod == FinancePaymentMethod.transfer;
+      final method = m.paymentMethod;
+      final usesWallet = method?.usesWallet ?? false;
       sheet.appendRow([
         _text('${_two(at.day)}/${_two(at.month)}/${at.year}'),
         _text('${_two(at.hour)}:${_two(at.minute)}'),
@@ -102,12 +103,12 @@ class FinanceExcelExporter {
         _text(categoryNames[m.categoryId] ?? uncategorizedLabel),
         _text(m.description),
         _money(m.amountCents),
-        _text(!m.isExpense ? '' : (isTransfer ? 'Transferencia' : 'Efectivo')),
+        _text(m.isExpense ? (method ?? FinancePaymentMethod.cash).label : ''),
         _text(
-          isTransfer ? (walletNames[m.walletId] ?? deletedWalletLabel) : '',
+          usesWallet ? (walletNames[m.walletId] ?? deletedWalletLabel) : '',
         ),
         _text(m.recipient ?? ''),
-        _text(m.receiptPath == null ? 'No' : 'Sí'),
+        _text(m.hasReceipt ? 'Sí' : 'No'),
       ]);
       _styleMoney(sheet, [5]);
     }
@@ -143,11 +144,19 @@ class FinanceExcelExporter {
 
     sheet.appendRow([]);
     _header(sheet, ['Gastos por medio de pago', 'Monto']);
-    sheet.appendRow([_text('Efectivo'), _money(summary.cashCents)]);
-    _styleMoney(sheet, [1]);
-    sheet.appendRow([_text('Transferencia'), _money(summary.transferCents)]);
-    _styleMoney(sheet, [1]);
-    for (final wallet in summary.transferByWallet) {
+    for (final (method, cents) in [
+      (FinancePaymentMethod.cash, summary.cashCents),
+      (FinancePaymentMethod.transfer, summary.transferCents),
+      (FinancePaymentMethod.debit, summary.debitCents),
+    ]) {
+      sheet.appendRow([_text(method.label), _money(cents)]);
+      _styleMoney(sheet, [1]);
+    }
+    if (summary.byWallet.isNotEmpty) {
+      sheet.appendRow([]);
+      _header(sheet, ['Transferencias y débito por billetera', 'Monto']);
+    }
+    for (final wallet in summary.byWallet) {
       sheet.appendRow([_text('  ${wallet.name}'), _money(wallet.amountCents)]);
       _styleMoney(sheet, [1]);
     }

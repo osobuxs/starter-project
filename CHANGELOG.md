@@ -15,6 +15,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Added
 
 - Swipe sideways to change tabs in La Loba, Dardos, Truco and Finanzas (the bottom bar follows); each tab keeps its state.
+- Finanzas: "Débito" payment method for expenses. Like transfers, it requires a wallet; the summary and the Excel export show cash, transfer and debit, plus transfers and debit per wallet.
 - Finanzas: receipts are saved on the phone and flagged as pending upload, so they can be seen right away without Firebase Storage. "Subir comprobantes" in the settings screen (with a pending counter) uploads them later and frees the local copy.
 
 ### Changed
@@ -23,7 +24,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Security
 
-- Firestore rules: expenses accept an optional boolean `receiptPending`. Requires `firebase deploy --only firestore:rules`.
+- Firestore rules: expenses accept `debit` as payment method (with a required wallet) and an optional boolean `receiptPending`. Requires `firebase deploy --only firestore:rules`.
 
 ## [1.5.1] - 2026-11-29
 

@@ -325,6 +325,12 @@ describe('finanzas rules', () => {
       setDoc(doc(db, movementPath), expense({ paymentMethod: 'cash', walletId: null })),
     );
     await assertFails(setDoc(doc(db, movementPath), expense({ paymentMethod: 'card' })));
+    await assertSucceeds(
+      setDoc(doc(db, movementPath), expense({ paymentMethod: 'debit', walletId: 'wallet-1' })),
+    );
+    await assertFails(
+      setDoc(doc(db, movementPath), expense({ paymentMethod: 'debit', walletId: null })),
+    );
   });
 
   test('incomes cannot carry expense fields and extra fields are rejected', async () => {

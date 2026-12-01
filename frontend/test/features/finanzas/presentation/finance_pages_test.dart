@@ -134,6 +134,9 @@ void main() {
       await tester.tap(find.text('Transferencia'));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('finance_wallet')), findsOneWidget);
+      await tester.tap(find.text('Débito'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('finance_wallet')), findsOneWidget);
       await tester.tap(find.text('Efectivo'));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('finance_wallet')), findsNothing);

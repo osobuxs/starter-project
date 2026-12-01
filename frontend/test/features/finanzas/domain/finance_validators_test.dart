@@ -60,7 +60,15 @@ void main() {
     );
   });
 
-  test('wallet is required only for transfers', () {
+  test('wallet is required for transfers and debit', () {
+    expect(
+      FinanceValidators.wallet(FinancePaymentMethod.debit, null),
+      isNotNull,
+    );
+    expect(FinanceValidators.wallet(FinancePaymentMethod.debit, 'w1'), isNull);
+    expect(FinancePaymentMethod.debit.usesWallet, isTrue);
+    expect(FinancePaymentMethod.cash.usesWallet, isFalse);
+
     expect(FinanceValidators.wallet(FinancePaymentMethod.cash, null), isNull);
     expect(
       FinanceValidators.wallet(FinancePaymentMethod.transfer, null),

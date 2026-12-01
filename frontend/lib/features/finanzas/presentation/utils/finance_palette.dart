@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:news_app_clean_architecture/features/finanzas/domain/entities/finance_enums.dart';
 
 /// The 12 colors a category can take. Distinct enough to tell slices apart
 /// in the charts.
@@ -28,3 +29,10 @@ Color nextFinanceColor(Iterable<int> usedColorValues) {
   }
   return financePalette[used.length % financePalette.length];
 }
+
+/// Icon of each payment method.
+IconData financePaymentIcon(FinancePaymentMethod method) => switch (method) {
+  FinancePaymentMethod.cash => Icons.payments_outlined,
+  FinancePaymentMethod.transfer => Icons.account_balance,
+  FinancePaymentMethod.debit => Icons.credit_card,
+};

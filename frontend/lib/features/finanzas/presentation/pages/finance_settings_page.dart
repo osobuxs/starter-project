@@ -189,7 +189,9 @@ class _WalletsList extends StatelessWidget {
           return const AppCenteredMessageState(
             icon: Icons.account_balance_wallet_outlined,
             title: 'Todavía no tenés billeteras',
-            message: 'Agregá las cuentas o apps con las que transferís.',
+            message:
+                'Agregá las cuentas, tarjetas o apps con las que transferís '
+                'o pagás con débito.',
           );
         }
         return ListView.separated(
