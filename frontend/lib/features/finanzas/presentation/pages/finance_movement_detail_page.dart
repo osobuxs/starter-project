@@ -98,7 +98,7 @@ class FinanceMovementDetailPage extends StatelessWidget {
             padding: const EdgeInsets.all(16),
             children: [
               Text(
-                '${isExpense ? '-' : '+'}${FinanceMoney.format(movement.amountCents)}',
+                '${isExpense ? '-' : '+'}${FinanceMoney.format(movement.netCents)}',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 32,
@@ -150,6 +150,31 @@ class FinanceMovementDetailPage extends StatelessWidget {
                           title: const Text('Destinatario'),
                           subtitle: Text(movement.recipient!),
                         ),
+                      if (movement.hasReimbursements) ...[
+                        ListTile(
+                          leading: const Icon(Icons.payments_outlined),
+                          title: const Text('Pagaste'),
+                          subtitle: Text(
+                            FinanceMoney.format(movement.amountCents),
+                          ),
+                        ),
+                        ListTile(
+                          leading: const Icon(Icons.group_outlined),
+                          title: Text(
+                            'Te devolvieron '
+                            '${FinanceMoney.format(movement.reimbursedCents)}',
+                          ),
+                          subtitle: Text(
+                            movement.reimbursements
+                                .map(
+                                  (r) =>
+                                      '${r.person}: '
+                                      '${FinanceMoney.format(r.amountCents)}',
+                                )
+                                .join('\n'),
+                          ),
+                        ),
+                      ],
                     ],
                     ListTile(
                       leading: const Icon(Icons.history),

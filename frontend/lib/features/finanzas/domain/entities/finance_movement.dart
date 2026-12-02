@@ -1,10 +1,21 @@
 import 'package:equatable/equatable.dart';
 import 'package:news_app_clean_architecture/features/finanzas/domain/entities/finance_enums.dart';
 
+/// Money someone gave back for their share of an expense.
+class FinanceReimbursement extends Equatable {
+  final String person;
+  final int amountCents;
+
+  const FinanceReimbursement({required this.person, required this.amountCents});
+
+  @override
+  List<Object?> get props => [person, amountCents];
+}
+
 /// An income or an expense. Amounts are integer cents.
 ///
-/// Payment fields ([paymentMethod], [walletId], [recipient], [receiptPath])
-/// only apply to expenses and are null on incomes.
+/// Payment fields ([paymentMethod], [walletId], [recipient], [receiptPath],
+/// [reimbursements]) only apply to expenses and are empty on incomes.
 class FinanceMovement extends Equatable {
   final String id;
   final FinanceMovementType type;
@@ -34,6 +45,10 @@ class FinanceMovement extends Equatable {
   /// "Subir comprobantes" in the settings screen.
   final bool receiptPending;
 
+  /// Shares other people paid back (cashback). [amountCents] stays what was
+  /// paid; totals use [netCents], what was really spent.
+  final List<FinanceReimbursement> reimbursements;
+
   const FinanceMovement({
     required this.id,
     required this.type,
@@ -48,9 +63,19 @@ class FinanceMovement extends Equatable {
     this.recipient,
     this.receiptPath,
     this.receiptPending = false,
+    this.reimbursements = const [],
   });
 
   bool get isExpense => type == FinanceMovementType.expense;
+
+  int get reimbursedCents =>
+      reimbursements.fold(0, (sum, r) => sum + r.amountCents);
+
+  bool get hasReimbursements => reimbursements.isNotEmpty;
+
+  /// What the movement really adds to the totals: the paid amount minus what
+  /// was paid back.
+  int get netCents => amountCents - reimbursedCents;
 
   /// Whether the movement has a receipt, uploaded or only on this phone.
   bool get hasReceipt => receiptPath != null || receiptPending;
@@ -69,6 +94,7 @@ class FinanceMovement extends Equatable {
     String? receiptPath,
     bool clearReceipt = false,
     bool? receiptPending,
+    List<FinanceReimbursement>? reimbursements,
   }) {
     return FinanceMovement(
       id: id,
@@ -84,6 +110,7 @@ class FinanceMovement extends Equatable {
       recipient: clearRecipient ? null : (recipient ?? this.recipient),
       receiptPath: clearReceipt ? null : (receiptPath ?? this.receiptPath),
       receiptPending: receiptPending ?? this.receiptPending,
+      reimbursements: reimbursements ?? this.reimbursements,
     );
   }
 
@@ -102,5 +129,6 @@ class FinanceMovement extends Equatable {
     recipient,
     receiptPath,
     receiptPending,
+    reimbursements,
   ];
 }

@@ -205,4 +205,37 @@ void main() {
     expect(summary.byWallet.single.name, 'Mercado Pago');
     expect(summary.byWallet.single.amountCents, 1250);
   });
+
+  test('expenses count only what was spent after reimbursements', () {
+    final shared = FinanceMovement(
+      id: 'asado',
+      type: _out,
+      amountCents: 10000000,
+      categoryId: 'kiosco',
+      description: 'Asado',
+      occurredAt: DateTime(2026, 11, 5),
+      createdAt: DateTime(2026, 11, 5),
+      updatedAt: DateTime(2026, 11, 5),
+      paymentMethod: FinancePaymentMethod.transfer,
+      walletId: 'mp',
+      reimbursements: const [
+        FinanceReimbursement(person: 'Ana', amountCents: 2500000),
+        FinanceReimbursement(person: 'Beto', amountCents: 2500000),
+        FinanceReimbursement(person: 'Caro', amountCents: 2500000),
+      ],
+    );
+    expect(shared.netCents, 2500000);
+
+    final summary = FinanceSummaryCalculator.compute(
+      movements: [shared],
+      categories: categories,
+      wallets: wallets,
+      period: const MonthPeriod(2026, 11),
+    );
+    expect(summary.totals.expenseCents, 2500000);
+    expect(summary.transferCents, 2500000);
+    expect(summary.byWallet.single.amountCents, 2500000);
+    expect(summary.expenseByCategory.single.amountCents, 2500000);
+    expect(FinanceSummaryCalculator.total([shared]), 2500000);
+  });
 }

@@ -93,4 +93,36 @@ void main() {
       expect(FinanceValidators.isDuplicateName('Super', existing), isFalse);
     },
   );
+
+  test(
+    'reimbursements need a person and an amount, and fit the paid amount',
+    () {
+      expect(FinanceValidators.reimbursements(1000, const []), isNull);
+      expect(
+        FinanceValidators.reimbursements(1000, [
+          (person: 'Ana', amountCents: 400),
+        ]),
+        isNull,
+      );
+      expect(
+        FinanceValidators.reimbursements(1000, [
+          (person: ' ', amountCents: 400),
+        ]),
+        isNotNull,
+      );
+      expect(
+        FinanceValidators.reimbursements(1000, [
+          (person: 'Ana', amountCents: null),
+        ]),
+        isNotNull,
+      );
+      expect(
+        FinanceValidators.reimbursements(1000, [
+          (person: 'Ana', amountCents: 600),
+          (person: 'Beto', amountCents: 500),
+        ]),
+        'Lo que te devolvieron no puede superar lo que pagaste.',
+      );
+    },
+  );
 }

@@ -155,17 +155,19 @@ class FinanceSummaryCalculator {
     return result;
   }
 
+  /// Totals use [FinanceMovement.netCents]: an expense counts only what was
+  /// really spent after others paid back their share.
   static int total(Iterable<FinanceMovement> movements) =>
-      movements.fold(0, (sum, m) => sum + m.amountCents);
+      movements.fold(0, (sum, m) => sum + m.netCents);
 
   static FinanceTotals totalsOf(Iterable<FinanceMovement> movements) {
     var income = 0;
     var expense = 0;
     for (final m in movements) {
       if (m.type == FinanceMovementType.income) {
-        income += m.amountCents;
+        income += m.netCents;
       } else {
-        expense += m.amountCents;
+        expense += m.netCents;
       }
     }
     return FinanceTotals(incomeCents: income, expenseCents: expense);
@@ -203,15 +205,15 @@ class FinanceSummaryCalculator {
       final method = m.paymentMethod ?? FinancePaymentMethod.cash;
       switch (method) {
         case FinancePaymentMethod.cash:
-          cash += m.amountCents;
+          cash += m.netCents;
         case FinancePaymentMethod.transfer:
-          transfer += m.amountCents;
+          transfer += m.netCents;
         case FinancePaymentMethod.debit:
-          debit += m.amountCents;
+          debit += m.netCents;
       }
       if (method.usesWallet) {
         final key = walletsById.containsKey(m.walletId) ? m.walletId : null;
-        byWallet[key] = (byWallet[key] ?? 0) + m.amountCents;
+        byWallet[key] = (byWallet[key] ?? 0) + m.netCents;
       }
     }
 
@@ -265,7 +267,7 @@ class FinanceSummaryCalculator {
       final key = categoriesById.containsKey(m.categoryId)
           ? m.categoryId
           : null;
-      amounts[key] = (amounts[key] ?? 0) + m.amountCents;
+      amounts[key] = (amounts[key] ?? 0) + m.netCents;
     }
     return amounts;
   }

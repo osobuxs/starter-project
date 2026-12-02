@@ -91,6 +91,8 @@ class FinanceExcelExporter {
       'Billetera',
       'Destinatario',
       'Comprobante',
+      'Reintegrado',
+      'Neto',
     ]);
     for (final m in summary.movements) {
       final at = m.occurredAt;
@@ -109,8 +111,10 @@ class FinanceExcelExporter {
         ),
         _text(m.recipient ?? ''),
         _text(m.hasReceipt ? 'Sí' : 'No'),
+        _money(m.reimbursedCents),
+        _money(m.netCents),
       ]);
-      _styleMoney(sheet, [5]);
+      _styleMoney(sheet, [5, 10, 11]);
     }
   }
 

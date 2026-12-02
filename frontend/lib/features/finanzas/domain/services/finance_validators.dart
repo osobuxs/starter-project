@@ -9,6 +9,8 @@ class FinanceLimits {
   static const walletNameMax = 30;
   static const descriptionMax = 120;
   static const recipientMax = 60;
+  static const reimbursementPersonMax = 40;
+  static const reimbursementsMax = 20;
   static const receiptMaxBytes = 5 * 1024 * 1024;
 
   /// Earliest date a movement can have.
@@ -74,6 +76,34 @@ class FinanceValidators {
     final text = value?.trim() ?? '';
     if (text.length > FinanceLimits.recipientMax) {
       return 'Máximo ${FinanceLimits.recipientMax} caracteres.';
+    }
+    return null;
+  }
+
+  static String? reimbursementPerson(String? value) => _requiredText(
+    value,
+    FinanceLimits.reimbursementPersonMax,
+    'quién te pagó',
+  );
+
+  /// Checks every person and amount, and that the reimbursed total does not
+  /// exceed what was paid.
+  static String? reimbursements(
+    int? paidCents,
+    List<({String person, int? amountCents})> items,
+  ) {
+    if (items.length > FinanceLimits.reimbursementsMax) {
+      return 'Máximo ${FinanceLimits.reimbursementsMax} personas.';
+    }
+    var total = 0;
+    for (final item in items) {
+      final error =
+          reimbursementPerson(item.person) ?? amountCents(item.amountCents);
+      if (error != null) return error;
+      total += item.amountCents!;
+    }
+    if (paidCents != null && total > paidCents) {
+      return 'Lo que te devolvieron no puede superar lo que pagaste.';
     }
     return null;
   }

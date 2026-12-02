@@ -142,7 +142,10 @@ service cloud.firestore {
         && (d.recipient == null || (d.recipient is string && d.recipient.size() <= 60))
         && (d.receiptPath == null || (d.receiptPath is string && d.receiptPath.size() <= 200))
         // Receipt saved only on the phone, waiting to be uploaded.
-        && (!('receiptPending' in d) || d.receiptPending is bool);
+        && (!('receiptPending' in d) || d.receiptPending is bool)
+        // Shares paid back by other people; the app checks each entry.
+        && (!('reimbursements' in d)
+          || (d.reimbursements is list && d.reimbursements.size() <= 20));
     }
 
     function isValidFinanceMovement() {
@@ -163,7 +166,7 @@ service cloud.firestore {
         && d.updatedAt is timestamp
         && (d.type == 'income'
           ? d.keys().hasOnly(base)
-          : (d.keys().hasOnly(base.concat(['paymentMethod', 'walletId', 'recipient', 'receiptPath', 'receiptPending']))
+          : (d.keys().hasOnly(base.concat(['paymentMethod', 'walletId', 'recipient', 'receiptPath', 'receiptPending', 'reimbursements']))
             && isValidFinanceExpenseFields(d)));
     }
 

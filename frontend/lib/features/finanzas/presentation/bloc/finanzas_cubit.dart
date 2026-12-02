@@ -24,6 +24,9 @@ class FinanceMovementDraft {
   final String? walletId;
   final String? recipient;
 
+  /// People who paid back their share. Empty when the cashback box is off.
+  final List<({String person, int? amountCents})> reimbursements;
+
   const FinanceMovementDraft({
     required this.type,
     required this.amountCents,
@@ -33,6 +36,7 @@ class FinanceMovementDraft {
     this.paymentMethod,
     this.walletId,
     this.recipient,
+    this.reimbursements = const [],
   });
 }
 
@@ -273,7 +277,13 @@ class FinanzasCubit extends Cubit<FinanzasState> {
         (isExpense
             ? FinanceValidators.wallet(draft.paymentMethod, draft.walletId)
             : null) ??
-        (isExpense ? FinanceValidators.recipient(draft.recipient) : null);
+        (isExpense ? FinanceValidators.recipient(draft.recipient) : null) ??
+        (isExpense
+            ? FinanceValidators.reimbursements(
+                draft.amountCents,
+                draft.reimbursements,
+              )
+            : null);
     if (error != null) return error;
 
     final existing = id == null ? null : state.movementById(id);
@@ -313,6 +323,15 @@ class FinanzasCubit extends Cubit<FinanzasState> {
       receiptPath: clearing ? null : oldRemote,
       receiptPending:
           replacing || (!clearing && (existing?.receiptPending ?? false)),
+      reimbursements: isExpense
+          ? [
+              for (final r in draft.reimbursements)
+                FinanceReimbursement(
+                  person: r.person.trim(),
+                  amountCents: r.amountCents!,
+                ),
+            ]
+          : const [],
     );
 
     _background(

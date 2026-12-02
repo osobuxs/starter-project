@@ -80,6 +80,13 @@ class FinanceMovementModel {
       // Only written while true, so expenses without a pending receipt stay
       // valid for rules deployed before this field existed.
       if (movement.receiptPending) json['receiptPending'] = true;
+      // Same idea: only written when there is something paid back.
+      if (movement.hasReimbursements) {
+        json['reimbursements'] = [
+          for (final r in movement.reimbursements)
+            {'person': r.person.trim(), 'amountCents': r.amountCents},
+        ];
+      }
     }
     return json;
   }
@@ -104,6 +111,21 @@ class FinanceMovementModel {
       recipient: isExpense ? _optionalText(json['recipient']) : null,
       receiptPath: isExpense ? json['receiptPath'] as String? : null,
       receiptPending: isExpense && json['receiptPending'] == true,
+      reimbursements: isExpense
+          ? _reimbursements(json['reimbursements'])
+          : const [],
     );
+  }
+
+  static List<FinanceReimbursement> _reimbursements(Object? value) {
+    if (value is! List) return const [];
+    return [
+      for (final item in value)
+        if (item is Map)
+          FinanceReimbursement(
+            person: (item['person'] as String? ?? '').trim(),
+            amountCents: (item['amountCents'] as num?)?.toInt() ?? 0,
+          ),
+    ];
   }
 }

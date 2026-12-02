@@ -169,4 +169,33 @@ void main() {
     final doc = await firestore.doc('users/u1/finance_movements/m1').get();
     expect(doc.exists, isFalse);
   });
+
+  test('stores reimbursements and reads them back', () async {
+    await repository.saveMovement(
+      'u1',
+      expense().copyWith(
+        reimbursements: const [
+          FinanceReimbursement(person: ' Ana ', amountCents: 50000),
+        ],
+      ),
+    );
+    final data = (await firestore.doc('users/u1/finance_movements/m1').get())
+        .data()!;
+    expect(data['reimbursements'], [
+      {'person': 'Ana', 'amountCents': 50000},
+    ]);
+
+    final movement = (await repository.watchMovements('u1').first).data!.single;
+    expect(movement.reimbursements, const [
+      FinanceReimbursement(person: 'Ana', amountCents: 50000),
+    ]);
+    expect(movement.netCents, 123456 - 50000);
+  });
+
+  test('expenses without reimbursements do not write the field', () async {
+    await repository.saveMovement('u1', expense());
+    final data = (await firestore.doc('users/u1/finance_movements/m1').get())
+        .data()!;
+    expect(data.containsKey('reimbursements'), isFalse);
+  });
 }

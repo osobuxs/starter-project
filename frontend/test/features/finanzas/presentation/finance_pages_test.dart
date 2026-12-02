@@ -182,6 +182,82 @@ void main() {
       await tester.runAsync(cubit.close);
     });
 
+    testWidgets('saves an expense with cashback and keeps the net amount', (
+      tester,
+    ) async {
+      final results = <bool?>[];
+      final cubit = await openForm(tester, results: results);
+      await tester.enterText(find.byKey(const Key('finance_amount')), '100000');
+      await tester.tap(find.byKey(const Key('finance_category')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Kiosco').last);
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('finance_description')),
+        'Juntada',
+      );
+      await tester.ensureVisible(find.text('Efectivo'));
+      await tester.tap(find.text('Efectivo'));
+      await tester.pumpAndSettle();
+
+      // Off by default: no reimbursement fields.
+      expect(
+        find.byKey(const Key('finance_reimbursement_person_0')),
+        findsNothing,
+      );
+      await _scrollTo(tester, find.byKey(const Key('finance_cashback')));
+      await tester.tap(find.byKey(const Key('finance_cashback')));
+      await tester.pumpAndSettle();
+
+      // Person and amount are required once the box is on.
+      await _scrollTo(tester, find.byKey(const Key('finance_save')));
+      await tester.tap(find.byKey(const Key('finance_save')));
+      await tester.pumpAndSettle();
+      expect(find.text('Ingresá quién te pagó.'), findsOneWidget);
+      expect(cubit.state.movements, isEmpty);
+
+      for (final (i, name) in ['Ana', 'Beto', 'Caro'].indexed) {
+        if (i > 0) {
+          await _scrollTo(
+            tester,
+            find.byKey(const Key('finance_add_reimbursement')),
+          );
+          await tester.tap(find.byKey(const Key('finance_add_reimbursement')));
+          await tester.pumpAndSettle();
+        }
+        await _scrollTo(
+          tester,
+          find.byKey(Key('finance_reimbursement_amount_$i')),
+        );
+        await tester.enterText(
+          find.byKey(Key('finance_reimbursement_person_$i')),
+          name,
+        );
+        await tester.enterText(
+          find.byKey(Key('finance_reimbursement_amount_$i')),
+          '25000',
+        );
+        await tester.pump();
+      }
+      await _scrollTo(tester, find.byKey(const Key('finance_cashback_net')));
+      expect(find.textContaining('gastaste \$ 25.000,00'), findsOneWidget);
+
+      await _scrollTo(tester, find.byKey(const Key('finance_save')));
+      await tester.tap(find.byKey(const Key('finance_save')));
+      await _flush(tester);
+
+      expect(results, [true]);
+      final movement = cubit.state.movements.single;
+      expect(movement.amountCents, 10000000);
+      expect(movement.reimbursements.map((r) => r.person), [
+        'Ana',
+        'Beto',
+        'Caro',
+      ]);
+      expect(movement.netCents, 2500000);
+      await tester.runAsync(cubit.close);
+    });
+
     testWidgets('incomes have no payment fields', (tester) async {
       final cubit = await openForm(tester, type: FinanceMovementType.income);
       expect(find.text('Medio de pago'), findsNothing);

@@ -29,6 +29,32 @@ Future<String?> _defaultPickImage(ImageSource source) async {
   return file?.path;
 }
 
+/// One "who paid me back" row of the cashback section.
+class _ReimbursementRow {
+  static int _nextId = 0;
+
+  final int id = _nextId++;
+  final TextEditingController person;
+  final TextEditingController amount;
+  final FocusNode amountFocus = FocusNode();
+
+  _ReimbursementRow({String person = '', String amount = ''})
+    : person = TextEditingController(text: person),
+      amount = TextEditingController(text: amount) {
+    amountFocus.addListener(() {
+      if (!amountFocus.hasFocus) {
+        this.amount.text = FinanceMoney.completeInput(this.amount.text);
+      }
+    });
+  }
+
+  void dispose() {
+    person.dispose();
+    amount.dispose();
+    amountFocus.dispose();
+  }
+}
+
 /// Creates or edits an income or an expense.
 class FinanceMovementFormPage extends StatefulWidget {
   final FinanceMovementType type;
@@ -83,6 +109,8 @@ class _FinanceMovementFormPageState extends State<FinanceMovementFormPage> {
   bool _removeReceipt = false;
   bool _submitted = false;
   bool _saving = false;
+  late bool _cashback;
+  final List<_ReimbursementRow> _reimbursements = [];
 
   bool get _isExpense => widget.type == FinanceMovementType.expense;
 
@@ -103,6 +131,15 @@ class _FinanceMovementFormPageState extends State<FinanceMovementFormPage> {
     }
     _paymentMethod = existing?.paymentMethod;
     _walletId = existing?.walletId;
+    _cashback = existing?.hasReimbursements ?? false;
+    for (final r in existing?.reimbursements ?? const []) {
+      _reimbursements.add(
+        _ReimbursementRow(
+          person: r.person,
+          amount: FinanceMoney.toInput(r.amountCents),
+        ),
+      );
+    }
     _amountFocus.addListener(() {
       if (!_amountFocus.hasFocus) {
         _amount.text = FinanceMoney.completeInput(_amount.text);
@@ -116,6 +153,9 @@ class _FinanceMovementFormPageState extends State<FinanceMovementFormPage> {
     _description.dispose();
     _recipient.dispose();
     _amountFocus.dispose();
+    for (final row in _reimbursements) {
+      row.dispose();
+    }
     super.dispose();
   }
 
@@ -214,12 +254,66 @@ class _FinanceMovementFormPageState extends State<FinanceMovementFormPage> {
     });
   }
 
+  void _setCashback(bool value) {
+    setState(() {
+      _cashback = value;
+      if (_cashback && _reimbursements.isEmpty) {
+        _reimbursements.add(_ReimbursementRow());
+      }
+    });
+  }
+
+  void _addReimbursement() {
+    setState(() => _reimbursements.add(_ReimbursementRow()));
+  }
+
+  void _removeReimbursement(_ReimbursementRow row) {
+    setState(() {
+      _reimbursements.remove(row);
+      if (_reimbursements.isEmpty) _cashback = false;
+    });
+    // Dispose after the frame so the removed fields stop using it first.
+    WidgetsBinding.instance.addPostFrameCallback((_) => row.dispose());
+  }
+
+  List<({String person, int? amountCents})> get _reimbursementDrafts =>
+      _isExpense && _cashback
+      ? [
+          for (final row in _reimbursements)
+            (
+              person: row.person.text,
+              amountCents: FinanceMoney.parseInput(row.amount.text),
+            ),
+        ]
+      : const [];
+
+  int get _returnedCents =>
+      _reimbursementDrafts.fold(0, (sum, d) => sum + (d.amountCents ?? 0));
+
+  /// Error about the reimbursements as a whole (total above the paid
+  /// amount). Person and amount errors are shown on each field.
+  String? get _reimbursementsTotalError {
+    if (!_submitted || !_isExpense || !_cashback) return null;
+    final paid = FinanceMoney.parseInput(_amount.text);
+    if (paid == null) return null;
+    return _returnedCents > paid
+        ? 'Lo que te devolvieron no puede superar lo que pagaste.'
+        : null;
+  }
+
   Future<void> _save() async {
     if (_saving) return;
     _amount.text = FinanceMoney.completeInput(_amount.text);
+    for (final row in _reimbursements) {
+      row.amount.text = FinanceMoney.completeInput(row.amount.text);
+    }
     setState(() => _submitted = true);
     final fieldsValid = _formKey.currentState!.validate();
-    if (!fieldsValid || _dateError != null) return;
+    if (!fieldsValid ||
+        _dateError != null ||
+        _reimbursementsTotalError != null) {
+      return;
+    }
 
     setState(() => _saving = true);
     final error = await context.read<FinanzasCubit>().saveMovement(
@@ -232,6 +326,7 @@ class _FinanceMovementFormPageState extends State<FinanceMovementFormPage> {
         paymentMethod: _isExpense ? _paymentMethod : null,
         walletId: _isExpense ? _walletId : null,
         recipient: _isExpense ? _recipient.text : null,
+        reimbursements: _reimbursementDrafts,
       ),
       id: widget.existing?.id,
       newReceiptPath: _isExpense ? _newReceiptPath : null,
@@ -301,6 +396,7 @@ class _FinanceMovementFormPageState extends State<FinanceMovementFormPage> {
                       ),
                       validator: FinanceValidators.recipient,
                     ),
+                    _cashbackFields(),
                     const SizedBox(height: 8),
                     _receiptField(),
                   ],
@@ -335,6 +431,10 @@ class _FinanceMovementFormPageState extends State<FinanceMovementFormPage> {
         hintText: '0,00',
         border: OutlineInputBorder(),
       ),
+      // Keeps the cashback "gastaste" line in sync with the paid amount.
+      onChanged: (_) {
+        if (_cashback) setState(() {});
+      },
       validator: FinanceValidators.amountInput,
     );
   }
@@ -517,6 +617,102 @@ class _FinanceMovementFormPageState extends State<FinanceMovementFormPage> {
               knownWallet ? _walletId : null,
             ),
           ),
+        ],
+      ],
+    );
+  }
+
+  Widget _cashbackFields() {
+    final totalError = _reimbursementsTotalError;
+    final paid = FinanceMoney.parseInput(_amount.text);
+    final returned = _returnedCents;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        CheckboxListTile(
+          key: const Key('finance_cashback'),
+          contentPadding: EdgeInsets.zero,
+          controlAffinity: ListTileControlAffinity.leading,
+          title: const Text('Me devolvieron plata (cashback)'),
+          subtitle: const Text('El balance cuenta solo lo que gastaste.'),
+          value: _cashback,
+          onChanged: (value) => _setCashback(value ?? false),
+        ),
+        if (_cashback) ...[
+          for (final (index, row) in _reimbursements.indexed)
+            Padding(
+              key: ValueKey('finance_reimbursement_${row.id}'),
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      key: Key('finance_reimbursement_person_$index'),
+                      controller: row.person,
+                      maxLength: FinanceLimits.reimbursementPersonMax,
+                      textCapitalization: TextCapitalization.words,
+                      decoration: const InputDecoration(
+                        labelText: 'Persona',
+                        border: OutlineInputBorder(),
+                        counterText: '',
+                      ),
+                      validator: FinanceValidators.reimbursementPerson,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: TextFormField(
+                      key: Key('finance_reimbursement_amount_$index'),
+                      controller: row.amount,
+                      focusNode: row.amountFocus,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      inputFormatters: const [FinanceAmountInputFormatter()],
+                      decoration: const InputDecoration(
+                        labelText: 'Monto',
+                        prefixText: r'$ ',
+                        border: OutlineInputBorder(),
+                      ),
+                      onChanged: (_) => setState(() {}),
+                      validator: FinanceValidators.amountInput,
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Quitar persona',
+                    icon: const Icon(Icons.remove_circle_outline),
+                    onPressed: () => _removeReimbursement(row),
+                  ),
+                ],
+              ),
+            ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              key: const Key('finance_add_reimbursement'),
+              onPressed:
+                  _reimbursements.length < FinanceLimits.reimbursementsMax
+                  ? _addReimbursement
+                  : null,
+              icon: const Icon(Icons.add),
+              label: const Text('Agregar persona'),
+            ),
+          ),
+          if (paid != null)
+            Text(
+              'Te devolvieron ${FinanceMoney.format(returned)} · '
+              'gastaste ${FinanceMoney.format(paid - returned)}',
+              key: const Key('finance_cashback_net'),
+            ),
+          if (totalError != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                totalError,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ),
         ],
       ],
     );

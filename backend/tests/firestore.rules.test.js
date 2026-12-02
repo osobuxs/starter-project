@@ -317,6 +317,18 @@ describe('finanzas rules', () => {
     await assertFails(setDoc(doc(db, movementPath), expense({ recipient: 'a'.repeat(61) })));
   });
 
+  test('expenses can list what other people paid back', async () => {
+    const db = testEnv.authenticatedContext('user-1').firestore();
+    await assertSucceeds(
+      setDoc(doc(db, movementPath), expense({
+        reimbursements: [{ person: 'Ana', amountCents: 500 }],
+      })),
+    );
+    await assertFails(setDoc(doc(db, movementPath), expense({ reimbursements: 'Ana' })));
+    const tooMany = Array.from({ length: 21 }, () => ({ person: 'Ana', amountCents: 1 }));
+    await assertFails(setDoc(doc(db, movementPath), expense({ reimbursements: tooMany })));
+  });
+
   test('transfers need a wallet and cash expenses cannot have one', async () => {
     const db = testEnv.authenticatedContext('user-1').firestore();
     await assertFails(setDoc(doc(db, movementPath), expense({ walletId: null })));

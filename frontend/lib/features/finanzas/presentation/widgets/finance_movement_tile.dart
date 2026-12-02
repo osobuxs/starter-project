@@ -76,10 +76,18 @@ class FinanceMovementTile extends StatelessWidget {
               semanticLabel: 'Comprobante',
             ),
           ],
+          if (movement.hasReimbursements) ...[
+            const SizedBox(width: 4),
+            const Icon(
+              Icons.group_outlined,
+              size: 16,
+              semanticLabel: 'Con reintegros',
+            ),
+          ],
         ],
       ),
       trailing: Text(
-        '${isExpense ? '-' : '+'}${FinanceMoney.format(movement.amountCents)}',
+        '${isExpense ? '-' : '+'}${FinanceMoney.format(movement.netCents)}',
         style: TextStyle(
           fontWeight: FontWeight.w700,
           color: isExpense ? financeExpenseColor : financeIncomeColor,
