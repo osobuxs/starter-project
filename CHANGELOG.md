@@ -10,6 +10,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 3. Commit, then tag `vMAJOR.MINOR.PATCH` on `main` and push the tag.
 4. Build the APK with `frontend/build_apk.bat` (Flutter pinned in `frontend/.fvmrc`).
 
+## [1.7.0] - 2026-12-02
+
+### Added
+
+- Finanzas: cashback on expenses. Check "Me devolvieron plata (cashback)" and list who paid you back and how much (add as many people as needed). The expense keeps what you paid, and the balance, categories, payment methods and wallets count only what you really spent. The detail screen shows what you paid and each reimbursement, and the Excel export adds "Reintegrado" and "Neto" columns.
+
+### Security
+
+- Firestore rules accept the optional `reimbursements` list on expenses (up to 20 entries).
+
 ## [1.6.0] - 2026-12-01
 
 ### Added
